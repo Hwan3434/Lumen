@@ -59,6 +59,14 @@ final class LumenCLITests: XCTestCase {
                        "마지막 인자는 남은 낱말을 이어 받는다")
     }
 
+    /// `--` 뒤의 낱말은 옵션으로 보지 않고 글로 받는다. 노트에 `--json`이 들어가도 지워지지 않는다.
+    func testDoubleDashEndsOptions() {
+        XCTAssertEqual(request(["notes", "new", "--", "--json", "--to", "x"])?.0.arguments, ["text": "--json --to x"])
+        XCTAssertEqual(request(["notes", "new", "--", "--json"])?.1, false)
+        XCTAssertEqual(request(["notes", "new", "--json", "--", "글"])?.1, true, "-- 앞의 --json은 옵션이에요")
+        XCTAssertEqual(request(["notes", "new", "--"], stdin: "표준 입력")?.0.arguments, ["text": "표준 입력"])
+    }
+
     func testReadsStdinWhenTextIsOmitted() {
         XCTAssertEqual(request(["notes", "new"], stdin: "첫 줄\n둘째 줄\n")?.0.arguments, ["text": "첫 줄\n둘째 줄\n"])
         XCTAssertTrue(isUsageError(["notes", "new"], stdin: nil), "터미널이 붙어 읽을 것이 없으면 기다리지 않고 쓰는 법 오류")

@@ -31,6 +31,12 @@ final class NoteFeature: BuiltInFeature {
             FeatureCommand(spec: CommandCatalog.notesRead) { arguments in
                 try NoteCommands.read(controller.notesViewModel, id: arguments["id"] ?? "")
             },
+            FeatureCommand(spec: CommandCatalog.notesNew) { _ in
+                CommandOutput(text: "", result: .null)
+            },
+            FeatureCommand(spec: CommandCatalog.notesAppend) { _ in
+                CommandOutput(text: "", result: .null)
+            },
         ]
     }
 

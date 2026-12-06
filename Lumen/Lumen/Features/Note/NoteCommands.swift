@@ -25,6 +25,14 @@ enum NoteCommands {
         )
     }
 
+    static func new(_ viewModel: NotesViewModel, text: String) throws -> CommandOutput {
+        CommandOutput(text: "", result: .null)
+    }
+
+    static func append(_ viewModel: NotesViewModel, id: String, text: String) throws -> CommandOutput {
+        CommandOutput(text: "", result: .null)
+    }
+
     /// 이번 실행에서 저장이 한 번이라도 실패했으면 뷰 모델은 디스크를 다시 읽지 않는다(메모리가 더 새로울 수 있다).
     /// 그때 옛 목록을 성공으로 답하면 에이전트가 디스크의 내용으로 믿으므로 오류로 끝낸다.
     private static func reload(_ viewModel: NotesViewModel) throws {

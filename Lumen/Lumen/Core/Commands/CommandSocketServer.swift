@@ -56,7 +56,8 @@ nonisolated final class CommandSocketServer: @unchecked Sendable {
         }
         // 같은 사용자만 붙게 한다. 받을 때 getpeereid로 한 번 더 본다.
         chmod(path, 0o600)
-        guard listen(fd, 16) == 0 else {
+        // 대기열은 시스템 상한까지 둔다. 에이전트가 명령을 한꺼번에 부르면 16으로는 거부가 났다(써 본 결과).
+        guard listen(fd, SOMAXCONN) == 0 else {
             let code = errno
             close(fd)
             unlink(path)

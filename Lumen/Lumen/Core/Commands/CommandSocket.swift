@@ -22,16 +22,9 @@ nonisolated enum CommandSocket {
             throw SendFailure.broken("소켓 경로가 너무 길어요: \(path)")
         }
         ignoreBrokenPipes()
-        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
-        guard fd >= 0 else { throw SendFailure.broken("소켓을 만들지 못했어요(errno \(errno))") }
+        let fd = try connected(to: &address)
         defer { close(fd) }
         prepare(fd, timeout: timeout)
-
-        guard connect(fd, to: &address) else {
-            // 파일이 없거나(ENOENT) 비정상 종료가 남긴 파일이라 아무도 듣지 않는다(ECONNREFUSED).
-            if errno == ENOENT || errno == ECONNREFUSED { throw SendFailure.notRunning }
-            throw SendFailure.broken("Lumen에 붙지 못했어요(errno \(errno))")
-        }
 
         var line = try JSONEncoder().encode(request)
         line.append(UInt8(ascii: "\n"))
@@ -49,6 +42,26 @@ nonisolated enum CommandSocket {
             throw SendFailure.timedOut
         case .closed, .tooLong, .failed:
             throw SendFailure.broken("Lumen이 답 없이 연결을 끊었어요")
+        }
+    }
+
+    /// 붙은 소켓을 돌려준다. 거부(ECONNREFUSED)는 비정상 종료가 남긴 파일일 수도, 연결이 몰려 앱의 대기열이 찬 것일
+    /// 수도 있다(써 본 결과). 대기열이 찼을 때 꺼져 있다고 답하지 않게 잠깐(0.5초) 다시 붙어 본다.
+    private static func connected(to address: inout sockaddr_un) throws -> Int32 {
+        let deadline = Date().addingTimeInterval(0.5)
+        while true {
+            let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+            guard fd >= 0 else { throw SendFailure.broken("소켓을 만들지 못했어요(errno \(errno))") }
+            if connect(fd, to: &address) { return fd }
+            let code = errno
+            close(fd)
+            if code == ECONNREFUSED, Date() < deadline {
+                usleep(50_000)
+                continue
+            }
+            // 파일이 없거나(ENOENT) 다시 붙어 봐도 아무도 받지 않는다(ECONNREFUSED).
+            if code == ENOENT || code == ECONNREFUSED { throw SendFailure.notRunning }
+            throw SendFailure.broken("Lumen에 붙지 못했어요(errno \(code))")
         }
     }
 

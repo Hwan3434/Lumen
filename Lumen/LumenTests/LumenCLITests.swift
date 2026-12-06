@@ -171,6 +171,31 @@ final class LumenCLITests: XCTestCase {
         XCTAssertEqual(Set(object.keys), ["version", "build"])
     }
 
+    /// `~/.local/bin/lumen` 링크로 불리면 `Bundle.main`이 링크가 있는 폴더를 번들로 알아 버전이 비었다.
+    /// 앱으로 가지 않는 `version`만 부르므로 실행 파일을 띄워도 설치된 Lumen에 닿지 않는다.
+    func testVersionFindsTheAppThroughASymlink() throws {
+        let executable = try XCTUnwrap(Bundle.main.executableURL)
+        let folder = URL(fileURLWithPath: "/tmp/lumen-link-\(UUID().uuidString.prefix(8))")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let link = folder.appendingPathComponent("lumen")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: executable)
+
+        let process = Process()
+        process.executableURL = link
+        process.arguments = ["version", "--json"]
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        try process.run()
+        process.waitUntilExit()
+        let output = pipe.fileHandleForReading.readDataToEndOfFile()
+
+        XCTAssertEqual(process.terminationStatus, 0)
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: output) as? [String: String])
+        XCTAssertEqual(object["version"], Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String)
+        XCTAssertNotEqual(object["version"], "?")
+    }
+
     func testNoArgumentsShowsUsage() {
         let (code, io) = run([]) { _ in .failure("") }
         XCTAssertEqual(code, .usage)

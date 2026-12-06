@@ -177,11 +177,155 @@ final class NoteCommandsTests: XCTestCase {
         XCTAssertEqual(try NoteCommands.read(vm, id: "1000-aaaa").text, "밖에서 고친 글")
     }
 
+    // MARK: - new
+
+    func testNewAddsANoteAtTheEndWithoutTakingTheSelection() throws {
+        try writeNote("1000-aaaa", "치던 노트")
+        let vm = NotesViewModel(notesDir: notesDir)
+        vm.draftDidChange("치던 노트에 더 친 글")
+
+        let output = try NoteCommands.new(vm, text: "# 장 볼 것\n우유")
+        let id = try XCTUnwrap(vm.notes.last?.id)
+        XCTAssertNotEqual(id, "1000-aaaa")
+        XCTAssertEqual(output.text, "\(id)\n")
+        XCTAssertEqual(try json(output.result), #"{"id":"\#(id)","title":"장 볼 것"}"#)
+        XCTAssertEqual(diskText(id), "# 장 볼 것\n우유")
+        XCTAssertEqual(vm.notes.map(\.id), ["1000-aaaa", id], "맨 끝에 더해요")
+        XCTAssertEqual(vm.selectedID, "1000-aaaa", "사용자가 보던 노트를 그대로 둬요")
+        XCTAssertEqual(vm.activeText, "치던 노트에 더 친 글", "치던 글을 건드리지 않아요")
+
+        vm.flushPendingWrites()
+        let order = try JSONDecoder().decode([String].self, from: Data(contentsOf: notesDir.appendingPathComponent(".order.json")))
+        XCTAssertEqual(order, ["1000-aaaa", id])
+        XCTAssertEqual(diskText("1000-aaaa"), "치던 노트에 더 친 글")
+    }
+
+    func testNewRejectsBlankText() throws {
+        try writeNote("1000-aaaa", "첫째")
+        let vm = NotesViewModel(notesDir: notesDir)
+
+        XCTAssertEqual(failure { try NoteCommands.new(vm, text: " \n\t") }, "노트에 쓸 글이 비었어요")
+        XCTAssertEqual(vm.notes.map(\.id), ["1000-aaaa"])
+    }
+
+    // MARK: - append
+
+    func testAppendToAnotherNoteAddsALine() throws {
+        try writeNote("1000-aaaa", "선택된 노트")
+        try writeNote("2000-bbbb", "# 장 볼 것\n우유")
+        let vm = NotesViewModel(notesDir: notesDir)
+
+        let output = try NoteCommands.append(vm, id: "2000", text: "계란")
+        XCTAssertEqual(diskText("2000-bbbb"), "# 장 볼 것\n우유\n계란")
+        XCTAssertEqual(output.text, "2000-bbbb에 덧붙였어요\n")
+        XCTAssertEqual(try json(output.result), #"{"id":"2000-bbbb","title":"장 볼 것"}"#)
+        XCTAssertEqual(vm.selectedID, "1000-aaaa")
+        XCTAssertEqual(vm.activeText, "선택된 노트")
+    }
+
+    func testAppendDoesNotDoubleATrailingNewline() throws {
+        try writeNote("1000-aaaa", "첫 줄\n")
+        let vm = NotesViewModel(notesDir: notesDir)
+
+        _ = try NoteCommands.append(vm, id: "1000-aaaa", text: "둘째 줄\n")
+        XCTAssertEqual(diskText("1000-aaaa"), "첫 줄\n둘째 줄\n")
+    }
+
+    /// 선택된 노트에 치던 글이 없을 때도 편집 칸의 글을 함께 바꾼다. 안 그러면 다음 저장이 옛 글로 덧붙인 글을 덮는다.
+    func testAppendToTheSelectedNoteSurvivesTheNextSave() throws {
+        try writeNote("1000-aaaa", "옛 글")
+        let vm = NotesViewModel(notesDir: notesDir)
+
+        _ = try NoteCommands.append(vm, id: "1000-aaaa", text: "덧붙인 글")
+        XCTAssertEqual(vm.activeText, "옛 글\n덧붙인 글")
+
+        vm.draftDidChange(vm.activeText + "!")
+        vm.flushPendingWrites()
+        XCTAssertEqual(diskText("1000-aaaa"), "옛 글\n덧붙인 글!")
+    }
+
+    /// 선택된 노트에 치던 글이 있으면 먼저 확정한 뒤 덧붙인다. 치던 글과 덧붙인 글이 둘 다 남는다.
+    func testAppendToTheSelectedNoteKeepsTheTypedDraft() throws {
+        try writeNote("1000-aaaa", "옛 글")
+        let vm = NotesViewModel(notesDir: notesDir)
+        vm.draftDidChange("옛 글과 치던 글")
+
+        _ = try NoteCommands.append(vm, id: "1000", text: "덧붙인 글")
+        XCTAssertEqual(diskText("1000-aaaa"), "옛 글과 치던 글\n덧붙인 글")
+        XCTAssertEqual(vm.activeText, "옛 글과 치던 글\n덧붙인 글")
+        vm.flushPendingWrites()
+        XCTAssertEqual(diskText("1000-aaaa"), "옛 글과 치던 글\n덧붙인 글")
+    }
+
+    func testAppendReadsAnEditMadeOutsideLumenFirst() throws {
+        try writeNote("1000-aaaa", "선택된 노트")
+        try writeNote("2000-bbbb", "옛 글")
+        let vm = NotesViewModel(notesDir: notesDir)
+        try writeNote("2000-bbbb", "밖에서 고친 글")
+
+        _ = try NoteCommands.append(vm, id: "2000-bbbb", text: "덧붙인 글")
+        XCTAssertEqual(diskText("2000-bbbb"), "밖에서 고친 글\n덧붙인 글")
+    }
+
+    func testAppendFailsWithoutCreatingANote() throws {
+        try writeNote("1000-aaaa", "첫째")
+        try writeNote("1000-bbbb", "둘째")
+        let vm = NotesViewModel(notesDir: notesDir)
+
+        XCTAssertEqual(failure { try NoteCommands.append(vm, id: "9", text: "글") },
+                       "9(으)로 시작하는 노트가 없어요. id는 lumen notes list로 볼 수 있어요")
+        XCTAssertEqual(failure { try NoteCommands.append(vm, id: "1000", text: "글") },
+                       "1000(으)로 시작하는 노트가 여럿이에요. 더 길게 쳐 주세요:\n1000-aaaa  첫째\n1000-bbbb  둘째")
+        XCTAssertEqual(failure { try NoteCommands.append(vm, id: "1000-aaaa", text: "  ") }, "노트에 쓸 글이 비었어요")
+        XCTAssertEqual(vm.notes.map(\.id), ["1000-aaaa", "1000-bbbb"])
+        XCTAssertEqual(diskText("1000-aaaa"), "첫째")
+        XCTAssertEqual(diskText("1000-bbbb"), "둘째")
+    }
+
+    func testWritesAreRefusedAfterAWriteFailure() throws {
+        try writeNote("1000-aaaa", "옛 글")
+        let vm = NotesViewModel(notesDir: notesDir)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: notesDir.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: notesDir.path) }
+        vm.draftDidChange("저장되지 못할 글")
+
+        let message = "이번 실행에서 노트 저장이 실패해 노트 폴더를 다시 읽지 않았어요. 노트 패널에서 저장 실패를 확인해 주세요"
+        XCTAssertEqual(failure { try NoteCommands.new(vm, text: "새 글") }, message)
+        XCTAssertEqual(failure { try NoteCommands.append(vm, id: "1000", text: "덧붙임") }, message)
+        XCTAssertEqual(vm.notes.count, 1)
+    }
+
+    /// 쓰기 자체가 실패하면 성공으로 답하지 않는다.
+    func testNewFailsWhenTheFileCannotBeWritten() throws {
+        try writeNote("1000-aaaa", "옛 글")
+        let vm = NotesViewModel(notesDir: notesDir)
+        _ = try NoteCommands.list(vm)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: notesDir.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: notesDir.path) }
+
+        XCTAssertEqual(failure { try NoteCommands.new(vm, text: "새 글") }, "노트를 저장하지 못했어요. 노트 패널에서 저장 실패를 확인해 주세요")
+        XCTAssertEqual(vm.notes.map(\.id), ["1000-aaaa"], "쓰지 못한 노트는 목록에 남기지 않아요")
+    }
+
+    /// 덧붙이기 쓰기가 실패하면 성공으로 답하지 않고, 메모리도 되돌려 다음 저장이 실패한 덧붙임을 쓰지 않게 한다.
+    func testAppendFailsAndRollsBackWhenTheFileCannotBeWritten() throws {
+        try writeNote("1000-aaaa", "옛 글")
+        let vm = NotesViewModel(notesDir: notesDir)
+        _ = try NoteCommands.list(vm)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: notesDir.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: notesDir.path) }
+
+        XCTAssertEqual(failure { try NoteCommands.append(vm, id: "1000", text: "덧붙임") },
+                       "노트를 저장하지 못했어요. 노트 패널에서 저장 실패를 확인해 주세요")
+        XCTAssertEqual(vm.notes.first?.text, "옛 글")
+        XCTAssertEqual(vm.activeText, "옛 글")
+    }
+
     // MARK: - 명령 이름과 인자
 
     func testNoteFeatureServesTheCatalogSpecs() {
         let specs = NoteFeature().commands.map(\.spec)
-        XCTAssertEqual(specs, [CommandCatalog.notesList, CommandCatalog.notesRead])
+        XCTAssertEqual(specs, [CommandCatalog.notesList, CommandCatalog.notesRead, CommandCatalog.notesNew, CommandCatalog.notesAppend])
         XCTAssertTrue(specs.allSatisfy { CommandCatalog.all.contains($0) })
     }
 
@@ -195,5 +339,9 @@ final class NoteCommandsTests: XCTestCase {
         XCTAssertEqual(request(["notes", "read", "1700", "--json"])?.0, CommandRequest(command: "notes.read", arguments: ["id": "1700"]))
         XCTAssertEqual(request(["notes", "read", "1700", "--json"])?.1, true)
         XCTAssertNil(request(["notes", "read"]), "id 없는 notes read는 쓰는 법 오류예요")
+
+        XCTAssertEqual(request(["notes", "new", "장", "볼", "것"])?.0, CommandRequest(command: "notes.new", arguments: ["text": "장 볼 것"]))
+        XCTAssertEqual(request(["notes", "append", "1700", "우유", "계란"])?.0,
+                       CommandRequest(command: "notes.append", arguments: ["id": "1700", "text": "우유 계란"]))
     }
 }

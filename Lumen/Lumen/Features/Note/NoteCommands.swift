@@ -25,6 +25,41 @@ enum NoteCommands {
         )
     }
 
+    /// 새 노트를 맨 끝에 만들고 id를 찍는다. 제목 인자는 없다(첫 줄이 제목이다).
+    static func new(_ viewModel: NotesViewModel, text: String) throws -> CommandOutput {
+        try requireText(text)
+        try reload(viewModel)
+        let note = viewModel.addNote(text: text)
+        try requireSaved(viewModel)
+        return CommandOutput(text: "\(note.id)\n", result: summary(note))
+    }
+
+    /// 노트 끝에 덧붙인다. 밖에서 고친 글을 먼저 읽고(`reloadFromDisk`), 그 위에 붙인다.
+    static func append(_ viewModel: NotesViewModel, id: String, text: String) throws -> CommandOutput {
+        try requireText(text)
+        try reload(viewModel)
+        let target = try resolve(id, in: viewModel.notes)
+        let note = viewModel.append(text, toNoteID: target.id)
+        try requireSaved(viewModel)
+        return CommandOutput(text: "\(note.id)에 덧붙였어요\n", result: summary(note))
+    }
+
+    private static func requireText(_ text: String) throws {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw CommandFailure(message: "노트에 쓸 글이 비었어요")
+        }
+    }
+
+    private static func requireSaved(_ viewModel: NotesViewModel) throws {
+        guard !viewModel.hadWriteFailure else {
+            throw CommandFailure(message: "노트를 저장하지 못했어요. 노트 패널에서 저장 실패를 확인해 주세요")
+        }
+    }
+
+    private static func summary(_ note: NoteItem) -> JSONValue {
+        .object(["id": .string(note.id), "title": .string(note.displayTitle)])
+    }
+
     /// 이번 실행에서 저장이 한 번이라도 실패했으면 뷰 모델은 디스크를 다시 읽지 않는다(메모리가 더 새로울 수 있다).
     /// 그때 옛 목록을 성공으로 답하면 에이전트가 디스크의 내용으로 믿으므로 오류로 끝낸다.
     private static func reload(_ viewModel: NotesViewModel) throws {

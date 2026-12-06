@@ -14,6 +14,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updaterDelegate: nil,
         userDriverDelegate: nil
     )
+    /// 명령줄 도구(`lumen`)의 요청을 받는 소켓. 다른 Lumen이 먼저 듣고 있으면 nil.
+    private var commandServer: CommandSocketServer?
     private var keyWindowObserver: NSObjectProtocol?
     private var sparkleWindowObserver: NSObjectProtocol?
     /// 같은 SP/SU 창에 중복 적용하지 않도록 한 번 처리한 창은 기억해둔다.
@@ -73,6 +75,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let labels = hotkeys.failedRegistrations.joined(separator: ", ")
             LumenToast.show(text: "\(labels) 단축키를 등록하지 못했어요. 다른 앱과 겹치는지 확인해 주세요", duration: 5)
         }
+
+        startCommandServer()
 
         // Search 입력에서 환율 변환에 쓰는 USD-기준 환율 캐시 — 24h마다 백그라운드 갱신.
         CurrencyService.shared.refreshIfStale()
@@ -141,8 +145,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// 기능을 모두 등록한 뒤에 연다. 그 전에 온 요청은 명령을 찾지 못한다.
+    private func startCommandServer() {
+        let server = CommandSocketServer(path: LumenStorage.url(for: .commandSocket).path) { request in
+            await FeatureRegistry.shared.run(request)
+        }
+        switch server.start() {
+        case .listening:
+            commandServer = server
+        case .taken:
+            // 디버그 빌드와 설치된 Lumen을 같이 켜면 나중에 뜬 쪽이 여기로 온다. 다시 시도하지 않는다.
+            LumenToast.show(text: "다른 Lumen이 이미 켜져 있어요. 명령줄 도구는 먼저 켠 Lumen에 붙어요", duration: 5)
+        case .failed(let reason):
+            LumenToast.show(text: "명령줄 도구가 붙을 소켓을 열지 못했어요. \(reason)", duration: 5)
+        }
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         guard !Self.isRunningTests else { return }
+        commandServer?.stop()
         if let observer = keyWindowObserver {
             NotificationCenter.default.removeObserver(observer)
             keyWindowObserver = nil

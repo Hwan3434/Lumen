@@ -159,8 +159,11 @@ final class ScheduleStore {
         enabledPlugins.compactMap { updatedAt[$0.id] }.max()
     }
 
-    var isRefreshing: Bool {
-        enabledPlugins.contains { loading.contains($0.id) }
+    var isRefreshing: Bool { !refreshingPlugins.isEmpty }
+
+    /// 지금 받는 중인 켜진 플러그인. 일정 명령이 기다리다 그만둘 때 어느 출처였는지 알린다.
+    var refreshingPlugins: [any SchedulePlugin] {
+        enabledPlugins.filter { loading.contains($0.id) }
     }
 
     var failures: [Failure] {

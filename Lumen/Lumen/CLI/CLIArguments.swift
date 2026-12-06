@@ -80,7 +80,7 @@ nonisolated enum CLIArguments {
                 value = words[index]
                 index += 1
             }
-            if option.isDate, !isDay(value) {
+            if option.isDate, DateParsers.day(value) == nil {
                 throw UsageError(message: "--\(name)의 날짜는 2026-12-10 모양으로 써 주세요: \(value)")
             }
             result[option.name] = value
@@ -112,14 +112,5 @@ nonisolated enum CLIArguments {
                 : "인자가 너무 많아요: \(extra)")
         }
         return result
-    }
-
-    /// `2026-12-10` 모양이고 달력에 있는 날인지.
-    static func isDay(_ text: String) -> Bool {
-        guard text.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil,
-              let date = DateParsers.ymd.date(from: text)
-        else { return false }
-        // DateFormatter는 2026-13-40 같은 날을 넘겨 읽는다. 다시 써서 같아야 있는 날이다.
-        return DateParsers.ymd.string(from: date) == text
     }
 }

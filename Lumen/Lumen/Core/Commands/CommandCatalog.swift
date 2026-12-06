@@ -3,7 +3,7 @@ import Foundation
 /// 앱에 넘기는 명령의 목록. 순서가 `lumen help`의 순서다.
 /// 처리 코드는 각 기능의 `commands`에 있고, 여기에는 이름과 도움말만 둔다. 앱이 꺼져 있어도 CLI가 도움말을 보이고 인자를 풀 수 있어야 해서다.
 nonisolated enum CommandCatalog {
-    static let all: [CommandSpec] = [notesList, notesRead, notesNew, notesAppend]
+    static let all: [CommandSpec] = [notesList, notesRead, notesNew, notesAppend, scheduleToday, scheduleList, eventsAdd]
 
     static let notesList = CommandSpec(
         name: "notes.list",
@@ -27,5 +27,23 @@ nonisolated enum CommandCatalog {
         arguments: [.init(name: "id", label: "id"), .init(name: "text", label: "글", readsStdin: true, takesRest: true)],
         summary: "노트 끝에 글을 덧붙여요. 글을 빼면 표준 입력에서 읽어요. -- 뒤의 낱말은 옵션이 아니라 글로 받아요",
         example: "lumen notes append 1733 -- 우유 두 개"
+    )
+    static let scheduleToday = CommandSpec(
+        name: "schedule.today",
+        summary: "오늘 일정을 보여요. 일정 화면에 보이게 켜 둔 묶음만 나와요",
+        example: "lumen schedule today"
+    )
+    static let scheduleList = CommandSpec(
+        name: "schedule.list",
+        options: [.init(name: "from", label: "날짜", isDate: true), .init(name: "to", label: "날짜", isDate: true)],
+        summary: "기간 안의 일정을 보여요. 날짜는 2026-12-10 모양이고, 오늘 앞뒤 90일까지만 볼 수 있어요",
+        example: "lumen schedule list --from 2026-12-10 --to 2026-12-16"
+    )
+    static let eventsAdd = CommandSpec(
+        name: "events.add",
+        arguments: [.init(name: "title", label: "제목", takesRest: true)],
+        options: [.init(name: "on", label: "날짜", isDate: true), .init(name: "until", label: "날짜", isOptional: true, isDate: true)],
+        summary: "내 일정에 하나 더해요. --until을 주면 그날까지 이어지는 일정이에요",
+        example: "lumen events add 치과 예약 --on 2026-12-10"
     )
 }

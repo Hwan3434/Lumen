@@ -20,6 +20,7 @@ final class FakeSchedulePlugin: SchedulePlugin {
     var fetchCount = 0
     /// 조회를 중간에 붙잡아 두는 갈고리. 겹치는 갱신을 테스트할 때 쓴다.
     var beforeReturn: (() async -> Void)?
+    var setupHint: String? = nil
 
     init(name: String, icon: String = "star", groups: [(String, Bool)], id: SchedulePluginID? = nil) {
         self.id = id ?? SchedulePluginID("\(name)-\(UUID().uuidString)")

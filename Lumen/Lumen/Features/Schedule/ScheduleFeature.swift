@@ -27,6 +27,23 @@ final class ScheduleFeature: BuiltInFeature {
         ]
     }
 
+    /// 일정 명령은 화면과 같은 `ScheduleStore.shared`를 읽고, 내 일정(`LocalPlugin.shared`)에만 쓴다.
+    var commands: [FeatureCommand] {
+        [
+            FeatureCommand(spec: CommandCatalog.scheduleToday) { _ in
+                try await ScheduleCommands.today(ScheduleStore.shared)
+            },
+            FeatureCommand(spec: CommandCatalog.scheduleList) { arguments in
+                try await ScheduleCommands.list(ScheduleStore.shared, from: arguments["from"] ?? "", to: arguments["to"] ?? "")
+            },
+            FeatureCommand(spec: CommandCatalog.eventsAdd) { arguments in
+                let local = LocalPlugin.shared
+                return try ScheduleCommands.add({ local.add($0) }, title: arguments["title"] ?? "", on: arguments["on"] ?? "",
+                                                until: arguments["until"], isVisible: local.settings.isVisible)
+            },
+        ]
+    }
+
     func activate() {
         windowController.toggle()
     }

@@ -21,6 +21,7 @@ nonisolated enum CommandSocket {
         guard var address = address(for: path) else {
             throw SendFailure.broken("소켓 경로가 너무 길어요: \(path)")
         }
+        ignoreBrokenPipes()
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         guard fd >= 0 else { throw SendFailure.broken("소켓을 만들지 못했어요(errno \(errno))") }
         defer { close(fd) }
@@ -76,10 +77,15 @@ nonisolated enum CommandSocket {
         }
     }
 
-    /// 상대가 먼저 끊어도 SIGPIPE로 프로세스가 죽지 않게 하고, 읽기와 쓰기에 시간 제한을 둔다.
+    /// 상대가 먼저 끊은 소켓에 쓰면 SIGPIPE로 프로세스가 조용히 죽는다(종료 상태 141). 소켓마다 거는
+    /// `SO_NOSIGPIPE`로는 막히지 않아(써 본 결과) 프로세스 전체에서 무시한다. 그러면 쓰기가 EPIPE로 실패할 뿐이다.
+    /// 앱은 듣기를 시작할 때, CLI는 보내기 전에 부른다.
+    static func ignoreBrokenPipes() {
+        signal(SIGPIPE, SIG_IGN)
+    }
+
+    /// 읽기와 쓰기에 시간 제한을 둔다.
     static func prepare(_ fd: Int32, timeout: TimeInterval) {
-        var on: Int32 = 1
-        setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
         let seconds = Int(timeout)
         var interval = timeval(tv_sec: seconds, tv_usec: Int32((timeout - Double(seconds)) * 1_000_000))
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &interval, socklen_t(MemoryLayout<timeval>.size))

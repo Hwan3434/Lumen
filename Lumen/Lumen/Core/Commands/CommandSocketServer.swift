@@ -41,6 +41,7 @@ nonisolated final class CommandSocketServer: @unchecked Sendable {
             unlink(path)
         }
 
+        CommandSocket.ignoreBrokenPipes()
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         guard fd >= 0 else { return .failed("소켓을 만들지 못했어요(errno \(errno))") }
         let bound = withUnsafePointer(to: &address) {

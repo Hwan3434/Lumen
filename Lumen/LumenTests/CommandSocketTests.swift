@@ -74,6 +74,33 @@ final class CommandSocketTests: XCTestCase {
         XCTAssertEqual(try send("x").text, "fresh:x")
     }
 
+    /// 붙기를 거부당해도 곧바로 「꺼져 있음」으로 끝내지 않고 잠깐 다시 붙어 본다.
+    /// 써 보기에서 연결이 몰리면 대기열이 차 일부가 거부됐다. 그때 꺼져 있다고 답하면 에이전트가 잘못 안다.
+    /// 여기서는 남은 파일에 거부당하는 사이 서버가 뜨는 것으로 같은 상황을 만든다.
+    func testRefusedConnectionIsRetriedBeforeGivingUp() throws {
+        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        var address = try XCTUnwrap(CommandSocket.address(for: path))
+        let bound = withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.bind(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
+        }
+        XCTAssertEqual(bound, 0)
+        close(fd)
+
+        let started = expectation(description: "서버가 뜸")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            XCTAssertEqual(self.startServer(reply: "late"), .listening)
+            started.fulfill()
+        }
+        var text: String?
+        let sent = expectation(description: "보냄")
+        DispatchQueue.global().async {
+            text = try? self.send("x").text
+            sent.fulfill()
+        }
+        wait(for: [started, sent], timeout: 5)
+        XCTAssertEqual(text, "late:x")
+    }
+
     func testSendWithoutServerIsNotRunning() {
         XCTAssertThrowsError(try send("x")) { XCTAssertEqual($0 as? CommandSocket.SendFailure, .notRunning) }
     }

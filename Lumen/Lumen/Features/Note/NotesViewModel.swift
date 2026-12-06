@@ -230,6 +230,31 @@ final class NotesViewModel {
         if !isPreview { editFocusToken &+= 1 }
     }
 
+    // MARK: - 명령(lumen notes)
+
+    /// 본문째 노트를 맨 끝에 만든다. 선택은 바꾸지 않는다(사용자가 보던 노트와 치던 글을 그대로 둔다).
+    /// 쓰기는 끝난 뒤에 돌아오므로, 실패했으면 돌아온 뒤 `hadWriteFailure`가 참이다.
+    func addNote(text: String) -> NoteItem {
+        let item = NoteItem(id: NoteStore.makeNoteID(), text: text)
+        notes.append(item)
+        store.write(item, synchronously: true)
+        store.writeOrder(notes.map(\.id))
+        return item
+    }
+
+    /// 노트 끝에 글을 덧붙인다. 앞 글이 줄바꿈으로 끝나지 않으면 줄을 바꿔 붙인다.
+    /// 선택된 노트면 치던 글을 먼저 확정하고, 편집 칸의 글(`activeText`)도 늘 함께 바꾼다.
+    /// 치던 글이 없을 때 바꾸지 않으면 다음 저장이 옛 `activeText`로 덧붙인 글을 덮는다.
+    func append(_ text: String, toNoteID id: String) -> NoteItem? {
+        commitDraftNow(synchronously: true)
+        guard let index = notes.firstIndex(where: { $0.id == id }) else { return nil }
+        let old = notes[index].text
+        notes[index].text = old.isEmpty || old.hasSuffix("\n") ? old + text : old + "\n" + text
+        if id == selectedID { activeText = notes[index].text }
+        store.write(notes[index], synchronously: true)
+        return notes[index]
+    }
+
     /// 패널을 내릴 때와 종료 직전 호출 — 디바운스 대기 중인 편집과 순서 변경을 **동기로** 디스크에 내린다.
     ///
     /// 평소 저장 경로는 1초 디바운스 + 백그라운드 큐라, 타이핑 직후 앱이 종료되면

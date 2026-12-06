@@ -17,8 +17,10 @@ nonisolated enum CLIArguments {
     ///   - words: 프로그램 이름을 뺀 인자.
     ///   - readStdin: 표준 입력 전체. 터미널이 붙어 있어 읽을 것이 없으면 nil.
     static func parse(_ words: [String], specs: [CommandSpec], readStdin: () -> String?) -> Result<Action, UsageError> {
-        let json = words.contains("--json")
-        let words = words.filter { $0 != "--json" }
+        // `--` 뒤는 글 그대로다(`lumen notes new -- --json을 쓰는 법`). 옵션은 그 앞에서만 찾는다.
+        let end = words.firstIndex(of: "--") ?? words.endIndex
+        let json = words[..<end].contains("--json")
+        let words = words[..<end].filter { $0 != "--json" } + words[end...]
         guard let first = words.first else {
             return .failure(UsageError(message: "명령이 빠졌어요. 쓰는 법은 lumen help로 볼 수 있어요"))
         }
@@ -56,6 +58,10 @@ nonisolated enum CLIArguments {
         while index < words.count {
             let word = words[index]
             index += 1
+            if word == "--" {
+                positionals += words[index...]
+                break
+            }
             guard word.hasPrefix("--"), word.count > 2 else {
                 positionals.append(word)
                 continue

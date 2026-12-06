@@ -22,6 +22,11 @@ final class FeatureRegistry {
         }
     }
 
+    /// 소켓으로 들어온 요청을 이름이 같은 기능 명령에 넘긴다.
+    func run(_ request: CommandRequest) async -> CommandResponse {
+        .failure("아직 없어요")
+    }
+
     func teardownAll() {
         features.forEach { $0.teardown() }
     }

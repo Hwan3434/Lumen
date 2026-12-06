@@ -42,7 +42,7 @@ final class StorageShapeTests: XCTestCase {
             (.clipboardHistory, "clipboard_history.json"), (.clipboardImagesDir, "images"),
             (.hiddenApps, "hidden_apps.json"), (.resourceAnomalies, "resource_anomalies.json"),
             (.currencyRates, "currency_rates.json"), (.localEvents, "local_events.json"),
-            (.scheduleCacheDir, "schedule_cache"),
+            (.scheduleCacheDir, "schedule_cache"), (.commandSocket, "lumen.sock"),
         ]
         for (slot, name) in expected {
             XCTAssertEqual(slot.relativePath, name, "저장 파일 이름이 바뀌었어요. 기존 파일 이름은 바꾸지 마세요.")

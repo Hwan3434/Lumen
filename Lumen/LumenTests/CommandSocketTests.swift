@@ -1,0 +1,140 @@
+import Darwin
+import XCTest
+@testable import Lumen
+
+/// 명령 소켓의 왕복, 다른 Lumen의 소켓을 빼앗지 않기, 남은 파일 치우기, 기능 명령 찾기.
+/// 실제 경로(`Application Support/Lumen`)는 쓰지 않는다. 설치된 Lumen과 부딪히지 않게 짧은 임시 경로를 쓴다
+/// (유닉스 소켓 경로는 104바이트를 넘지 못해 테스트의 긴 임시 폴더는 쓸 수 없다).
+final class CommandSocketTests: XCTestCase {
+    private var path = ""
+    private var servers: [CommandSocketServer] = []
+
+    override func setUp() {
+        super.setUp()
+        path = "/tmp/lumen-test-\(UUID().uuidString.prefix(8)).sock"
+    }
+
+    override func tearDown() {
+        servers.forEach { $0.stop() }
+        servers = []
+        unlink(path)
+        super.tearDown()
+    }
+
+    private func startServer(reply: String) -> CommandSocketServer.StartResult {
+        let server = CommandSocketServer(path: path) { request in
+            .success(CommandOutput(text: "\(reply):\(request.command)", result: .object(["arguments": .object(
+                request.arguments.mapValues { .string($0) })])))
+        }
+        servers.append(server)
+        return server.start()
+    }
+
+    private func send(_ command: String, arguments: [String: String] = [:]) throws -> CommandResponse {
+        try CommandSocket.send(CommandRequest(command: command, arguments: arguments), to: path, timeout: 5)
+    }
+
+    func testRoundTrip() throws {
+        XCTAssertEqual(startServer(reply: "first"), .listening)
+        let response = try send("notes.read", arguments: ["id": "1700"])
+        XCTAssertEqual(response.ok, true)
+        XCTAssertEqual(response.text, "first:notes.read")
+        XCTAssertEqual(response.result, .object(["arguments": .object(["id": .string("1700")])]))
+    }
+
+    func testSocketFileIsOwnerOnly() throws {
+        XCTAssertEqual(startServer(reply: "first"), .listening)
+        let attributes = try FileManager.default.attributesOfItem(atPath: path)
+        XCTAssertEqual((attributes[.posixPermissions] as? NSNumber)?.intValue, 0o600)
+    }
+
+    func testSecondServerDoesNotStealTheSocket() throws {
+        XCTAssertEqual(startServer(reply: "first"), .listening)
+        XCTAssertEqual(startServer(reply: "second"), .taken)
+        XCTAssertEqual(try send("x").text, "first:x", "먼저 뜬 쪽이 계속 답한다")
+    }
+
+    func testRemovesLeftoverFileWhenNobodyListens() throws {
+        // 비정상 종료가 남긴 소켓 파일: 묶기만 하고 듣지 않은 채 닫는다.
+        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        var address = sockaddr_un()
+        address.sun_family = sa_family_t(AF_UNIX)
+        withUnsafeMutableBytes(of: &address.sun_path) { buffer in
+            _ = path.withCString { strncpy(buffer.baseAddress!.assumingMemoryBound(to: CChar.self), $0, buffer.count - 1) }
+        }
+        let bound = withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.bind(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
+        }
+        XCTAssertEqual(bound, 0)
+        close(fd)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: path))
+
+        XCTAssertThrowsError(try send("x")) { XCTAssertEqual($0 as? CommandSocket.SendFailure, .notRunning) }
+        XCTAssertEqual(startServer(reply: "fresh"), .listening)
+        XCTAssertEqual(try send("x").text, "fresh:x")
+    }
+
+    func testSendWithoutServerIsNotRunning() {
+        XCTAssertThrowsError(try send("x")) { XCTAssertEqual($0 as? CommandSocket.SendFailure, .notRunning) }
+    }
+
+    func testStopRemovesTheSocketFile() {
+        XCTAssertEqual(startServer(reply: "first"), .listening)
+        servers.forEach { $0.stop() }
+        servers = []
+        XCTAssertFalse(FileManager.default.fileExists(atPath: path))
+    }
+
+    func testOversizedRequestIsCutOff() {
+        XCTAssertEqual(startServer(reply: "first"), .listening)
+        let huge = String(repeating: "a", count: CommandSocket.maxRequestBytes + 10)
+        XCTAssertThrowsError(try send("x", arguments: ["text": huge])) {
+            guard case .broken = $0 as? CommandSocket.SendFailure else { return XCTFail("답 없이 끊겨야 해요: \($0)") }
+        }
+        XCTAssertEqual(try? send("x").text, "first:x", "끊은 뒤에도 계속 듣는다")
+    }
+
+    func testTooLongPathFailsClearly() {
+        path = "/tmp/" + String(repeating: "p", count: 120) + ".sock"
+        guard case .failed = startServer(reply: "first") else { return XCTFail("긴 경로는 잘리지 않고 실패해야 해요") }
+        XCTAssertThrowsError(try send("x")) {
+            guard case .broken = $0 as? CommandSocket.SendFailure else { return XCTFail("\($0)") }
+        }
+    }
+
+    // MARK: - 기능 명령 찾기
+
+    private final class EchoFeature: BuiltInFeature {
+        let name = "에코"
+        let featureDescription = ""
+        let searchKeywords: [String] = []
+        let iconName = "x"
+        func activate() {}
+
+        var commands: [FeatureCommand] {
+            [
+                FeatureCommand(spec: CommandSpec(name: "echo.say", summary: "", example: "")) { arguments in
+                    CommandOutput(text: arguments["text"] ?? "", result: .string(arguments["text"] ?? ""))
+                },
+                FeatureCommand(spec: CommandSpec(name: "echo.fail", summary: "", example: "")) { _ in
+                    throw CommandFailure(message: "일부러 실패했어요")
+                },
+            ]
+        }
+    }
+
+    func testRegistryRunsTheFeatureCommand() async {
+        let registry = FeatureRegistry()
+        registry.register(EchoFeature())
+
+        let said = await registry.run(CommandRequest(command: "echo.say", arguments: ["text": "안녕"]))
+        XCTAssertEqual(said, .success(CommandOutput(text: "안녕", result: .string("안녕"))))
+
+        let failed = await registry.run(CommandRequest(command: "echo.fail", arguments: [:]))
+        XCTAssertEqual(failed, .failure("일부러 실패했어요"))
+
+        let unknown = await registry.run(CommandRequest(command: "echo.nope", arguments: [:]))
+        XCTAssertEqual(unknown.ok, false)
+        XCTAssertTrue(unknown.error?.contains("echo.nope") == true)
+    }
+}

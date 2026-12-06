@@ -43,6 +43,7 @@ nonisolated enum LumenStorage {
         case currencyRates
         case localEvents
         case scheduleCacheDir
+        case commandSocket       // 명령줄 도구(`lumen`)가 실행 중인 앱에 붙는 유닉스 소켓
 
         var relativePath: String {
             switch self {
@@ -56,6 +57,7 @@ nonisolated enum LumenStorage {
             case .currencyRates:       return "currency_rates.json"
             case .localEvents:         return "local_events.json"
             case .scheduleCacheDir:    return "schedule_cache"
+            case .commandSocket:       return "lumen.sock"
             }
         }
 

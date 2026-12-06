@@ -15,6 +15,8 @@ protocol BuiltInFeature: AnyObject {
     /// Lucide 아이콘 이름 (Assets.xcassets/Icons 의 `lucide-<이름>`).
     var iconName: String { get }
     var hotkeys: [HotkeySpec] { get }
+    /// 명령줄 도구(`lumen`)로 부를 수 있는 명령. 이름과 도움말은 `CommandCatalog`에 있다. 기본은 없음.
+    var commands: [FeatureCommand] { get }
 
     func activate()
     func setup()
@@ -44,6 +46,7 @@ extension BuiltInFeature {
     func setup() {}
     func teardown() {}
     var hotkeys: [HotkeySpec] { [] }
+    var commands: [FeatureCommand] { [] }
     var isEnabled: Bool { true }
 
     func attachStatusBar(_ coordinator: StatusBarCoordinator) {}

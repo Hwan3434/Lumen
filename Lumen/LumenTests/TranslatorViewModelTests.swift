@@ -47,6 +47,53 @@ final class TranslatorViewModelTests: XCTestCase {
         XCTAssertEqual(vm.translatedText, "second")
     }
 
+    // MARK: - Claude 번역 흐름 (가짜 요청)
+
+    private func makeVM(_ request: @escaping TranslationRequest) -> TranslatorViewModel {
+        TranslatorViewModel(savePath: file, request: request)
+    }
+
+    private static func stream(_ pieces: [String], error: Error? = nil) -> AsyncThrowingStream<String, Error> {
+        AsyncThrowingStream { continuation in
+            pieces.forEach { continuation.yield($0) }
+            continuation.finish(throwing: error)
+        }
+    }
+
+    /// 조각을 이어 붙여 보여 주고, 끝나면 앞뒤 공백을 뗀 결과를 기록에 남긴다. 한국어면 영어로 보낸다.
+    func testStreamsPiecesAndRecordsResult() async {
+        var target: String?
+        let vm = makeVM { _, language in target = language; return Self.stream(["The meet", "ing\n"]) }
+        vm.isLoading = true
+        await vm.runTranslation(text: "회의", targetLanguage: "영어")
+        XCTAssertEqual(vm.translatedText, "The meeting")
+        XCTAssertFalse(vm.isLoading)
+        XCTAssertEqual(vm.history.first?.original, "회의")
+        XCTAssertEqual(vm.history.first?.translated, "The meeting")
+        XCTAssertEqual(target, "영어")
+    }
+
+    func testFailureShowsMessageAndKeepsHistory() async {
+        let vm = makeVM { _, _ in Self.stream(["부분"], error: ClaudeCLIService.CLIError.notLoggedIn) }
+        let before = vm.history.count
+        vm.isLoading = true
+        await vm.runTranslation(text: "hello", targetLanguage: "한국어")
+        XCTAssertEqual(vm.errorMessage, ClaudeCLIService.CLIError.notLoggedIn.errorDescription)
+        XCTAssertEqual(vm.translatedText, "")
+        XCTAssertFalse(vm.isLoading)
+        XCTAssertEqual(vm.history.count, before)
+    }
+
+    /// 기다리는 사이 기록에서 다른 항목을 골랐으면(isLoading이 꺼짐) 늦게 온 결과가 화면을 덮지 않는다.
+    func testLateResultDoesNotOverwriteSelectedHistory() async {
+        let vm = makeVM { _, _ in Self.stream(["late"]) }
+        vm.isLoading = true
+        vm.selectHistory(at: 1)
+        await vm.runTranslation(text: "늦은 글", targetLanguage: "영어")
+        XCTAssertEqual(vm.translatedText, "second")
+        XCTAssertNotEqual(vm.history.first?.original, "늦은 글")
+    }
+
     /// 번역에 실패한 뒤 기록을 고르면 오류 띠가 아니라 그 기록이 보인다.
     func testSelectingHistoryClearsErrorAndLoading() {
         vm.errorMessage = "실패"

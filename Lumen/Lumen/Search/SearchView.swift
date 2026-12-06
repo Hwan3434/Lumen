@@ -130,7 +130,7 @@ struct SearchView: View {
     // MARK: - Footer
 
     private var footer: some View {
-        LumenFooterBar(actions: [
+        LumenFooterBar(leading: viewModel.query.isEmpty ? viewModel.claudeAccountLabel : nil, actions: [
             .init(label: footerActionLabel, kbd: "⏎", primary: true),
         ])
     }

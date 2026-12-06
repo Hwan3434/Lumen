@@ -171,29 +171,28 @@ final class LumenCLITests: XCTestCase {
         XCTAssertEqual(Set(object.keys), ["version", "build"])
     }
 
-    /// `~/.local/bin/lumen` 링크로 불리면 `Bundle.main`이 링크가 있는 폴더를 번들로 알아 버전이 비었다.
-    /// 앱으로 가지 않는 `version`만 부르므로 실행 파일을 띄워도 설치된 Lumen에 닿지 않는다.
-    func testVersionFindsTheAppThroughASymlink() throws {
-        let executable = try XCTUnwrap(Bundle.main.executableURL)
-        let folder = URL(fileURLWithPath: "/tmp/lumen-link-\(UUID().uuidString.prefix(8))")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let link = folder.appendingPathComponent("lumen")
+    /// `~/.local/bin/lumen` 링크로 불리면 `Bundle.main`이 링크가 있는 폴더를 번들로 알아 버전이 비었다(재 본 결과).
+    /// 실행 파일을 띄우지 않고, 가짜 번들과 그 실행 파일을 가리키는 링크로 번들 찾기만 시험한다.
+    func testFindsTheAppBundleThroughASymlink() throws {
+        let root = URL(fileURLWithPath: "/tmp/lumen-link-\(UUID().uuidString.prefix(8))")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let app = root.appendingPathComponent("Fake.app")
+        let macOS = app.appendingPathComponent("Contents/MacOS")
+        try FileManager.default.createDirectory(at: macOS, withIntermediateDirectories: true)
+        let executable = macOS.appendingPathComponent("Fake")
+        try Data().write(to: executable)
+        let plist: [String: Any] = ["CFBundleIdentifier": "com.example.fake", "CFBundleShortVersionString": "9.8.7"]
+        try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+            .write(to: app.appendingPathComponent("Contents/Info.plist"))
+        let bin = root.appendingPathComponent("bin")
+        try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
+        let link = bin.appendingPathComponent("lumen")
         try FileManager.default.createSymbolicLink(at: link, withDestinationURL: executable)
 
-        let process = Process()
-        process.executableURL = link
-        process.arguments = ["version", "--json"]
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        try process.run()
-        process.waitUntilExit()
-        let output = pipe.fileHandleForReading.readDataToEndOfFile()
-
-        XCTAssertEqual(process.terminationStatus, 0)
-        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: output) as? [String: String])
-        XCTAssertEqual(object["version"], Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String)
-        XCTAssertNotEqual(object["version"], "?")
+        XCTAssertEqual(LumenCLI.appBundleURL(executable: link).resolvingSymlinksInPath(), app.resolvingSymlinksInPath())
+        XCTAssertEqual(LumenCLI.appBundleURL(executable: executable).resolvingSymlinksInPath(), app.resolvingSymlinksInPath())
+        XCTAssertEqual(Bundle(url: LumenCLI.appBundleURL(executable: link))?.infoDictionary?["CFBundleShortVersionString"] as? String,
+                       "9.8.7")
     }
 
     func testNoArgumentsShowsUsage() {

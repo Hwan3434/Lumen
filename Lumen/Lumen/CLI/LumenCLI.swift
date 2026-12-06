@@ -115,6 +115,10 @@ nonisolated enum LumenCLI {
 
     /// `Lumen.app`의 Info.plist 값. `~/.local/bin/lumen` 링크로 불리면 `Bundle.main`이 링크가 있는 폴더를 번들로 알아
     /// 비어 있으므로, 실행 파일의 진짜 경로(`Lumen.app/Contents/MacOS/Lumen`)에서 번들을 찾는다.
+    static func appBundleURL(executable: URL) -> URL {
+        URL(fileURLWithPath: "/")
+    }
+
     private static var appInfo: [String: Any] {
         guard let executable = Bundle.main.executableURL?.resolvingSymlinksInPath() else { return [:] }
         let app = executable.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

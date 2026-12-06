@@ -21,6 +21,10 @@ final class NoteFeature: BuiltInFeature {
         ]
     }
 
+    var commands: [FeatureCommand] {
+        []
+    }
+
     func activate() {
         windowController.toggle()
     }

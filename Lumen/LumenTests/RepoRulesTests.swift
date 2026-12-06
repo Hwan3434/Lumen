@@ -61,8 +61,9 @@ final class RepoRulesTests: XCTestCase {
     // 설치된 Lumen의 단축키, 클램쉘 모드, 설정을 건드린다(docs/pitfalls.md).
     func testCommandLineBranchComesBeforeTheApp() throws {
         let entry = try String(contentsOf: projectRoot.appendingPathComponent("Lumen/LumenApp.swift"), encoding: .utf8)
-        let branch = entry.range(of: "LumenCLI.handles(CommandLine.arguments)")
-        let app = entry.range(of: "LumenApp.main()")
+        // 주석이 아닌 코드 줄만 본다.
+        let branch = entry.range(of: #"(?m)^\s*if LumenCLI\.handles\(CommandLine\.arguments\)"#, options: .regularExpression)
+        let app = entry.range(of: #"(?m)^\s*LumenApp\.main\(\)"#, options: .regularExpression)
         XCTAssertNotNil(branch, "LumenApp.swift의 시작점이 LumenCLI.handles로 CLI인지 먼저 가려야 해요.")
         XCTAssertNotNil(app, "LumenApp.swift의 시작점이 CLI가 아닐 때 LumenApp.main()을 불러야 해요.")
         if let branch, let app {

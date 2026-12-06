@@ -90,7 +90,7 @@ struct LumenKbd: View {
 // MARK: - LumenFooterBar
 //
 // 검색·번역·메모·클립보드 패널이 공유하는 하단 chrome.
-// 좌측: "Lumen" 캡션. 우측: 액션 + 단축키 힌트.
+// 좌측: "Lumen" 캡션(또는 패널이 준 상태 글). 우측: 액션 + 단축키 힌트.
 
 struct LumenFooterAction: Identifiable {
     /// 단축키가 줄마다 다르므로 id로 쓴다. UUID면 다시 그릴 때마다 다른 항목이 된다.
@@ -101,14 +101,18 @@ struct LumenFooterAction: Identifiable {
 }
 
 struct LumenFooterBar: View {
+    /// 왼쪽에 "Lumen" 대신 보일 글. 검색 홈의 Claude 계정 줄이 쓴다.
+    var leading: String? = nil
     let actions: [LumenFooterAction]
 
     var body: some View {
         HStack(spacing: 0) {
-            Text("Lumen")
-                .lumenText(.caption, weight: .medium)
+            Text(leading ?? "Lumen")
+                .lumenText(.caption, weight: leading == nil ? .medium : .regular)
                 .foregroundStyle(LumenTokens.Palette.inkFaint)
-            Spacer()
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer(minLength: LumenTokens.Space.s4)
             HStack(spacing: LumenTokens.Space.s4) {
                 ForEach(actions) { action in
                     HStack(spacing: LumenTokens.Space.inline) {

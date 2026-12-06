@@ -47,6 +47,11 @@ final class SearchViewModel {
     private(set) var selectedID: String?
     /// 선택한 항목이 앱일 때의 상세 정보. 선택이 바뀔 때 뷰모델이 읽어 두고 뷰는 그리기만 한다.
     private(set) var selectedAppDetail: AppDetail?
+    /// 이 Mac의 Claude Code 로그인 상태. 검색창을 열 때마다 새로 읽는다. 읽기 전에는 nil.
+    private(set) var claudeStatus: ClaudeCLIService.Status?
+
+    /// 검색어가 비었을 때 아래 줄 왼쪽에 보이는 Claude 계정 글.
+    var claudeAccountLabel: String? { Self.accountLabel(for: claudeStatus) }
 
     private let appIndexer = AppIndexer()
     private let usageTracker = UsageTracker.shared
@@ -210,7 +215,31 @@ final class SearchViewModel {
         appDetails = [:]
         query = ""
         if allApps.isEmpty { loadApps() }
+        // 터미널에서 로그인·로그아웃했을 수 있으니 열 때마다 읽는다. 네트워크를 쓰지 않는다.
+        Task { claudeStatus = await ClaudeCLIService.status() }
     }
+
+    /// "Claude · Max 5x · 이메일 · 12월 24일까지". 로그인 만료일은 다시 로그인해야 하는 날이다.
+    static func accountLabel(for status: ClaudeCLIService.Status?) -> String? {
+        switch status {
+        case nil:
+            return nil
+        case .notInstalled:
+            return "Claude Code가 설치돼 있지 않아요"
+        case .loggedOut:
+            return "Claude Code에 로그인돼 있지 않아요"
+        case .loggedIn(let email, let plan, let expires):
+            let parts = ["Claude", plan, email, expires.map { "\(monthDay.string(from: $0))까지" }]
+            return parts.compactMap { $0 }.joined(separator: " · ")
+        }
+    }
+
+    private static let monthDay: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "ko_KR")
+        formatter.dateFormat = "M월 d일"
+        return formatter
+    }()
 
     /// "100 usd", "5만원" 같은 입력을 환산 결과 행으로. 캐시된 환율이 없으면 nil.
     private func convertCurrency(_ query: String) -> SearchResultItem? {

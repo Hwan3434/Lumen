@@ -1,5 +1,4 @@
 import SwiftUI
-import Translation
 
 private typealias P = LumenTokens.Palette
 
@@ -20,9 +19,6 @@ struct TranslatorView: View {
             footer
         }
         .lumenPanel()
-        .translationTask(viewModel.translationConfig) { session in
-            await viewModel.runTranslation(using: session)
-        }
     }
 
     // MARK: - Header
@@ -92,7 +88,8 @@ struct TranslatorView: View {
 
     @ViewBuilder
     private var outputBody: some View {
-        if viewModel.isLoading {
+        // 첫 조각이 오기 전까지만 자리 표시를 보이고, 그다음부터는 오는 대로 글을 보인다.
+        if viewModel.isLoading && viewModel.translatedText.isEmpty {
             LoadingLines()
         } else if let error = viewModel.errorMessage {
             LumenBanner(tone: .danger, title: "번역하지 못했어요", message: error)

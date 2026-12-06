@@ -94,6 +94,27 @@ final class CommandSocketTests: XCTestCase {
         XCTAssertEqual(try? send("x").text, "first:x", "끊은 뒤에도 계속 듣는다")
     }
 
+    /// 요청을 보낸 쪽이 답을 받기 전에 끊어도(`lumen` 중 Ctrl+C) 앱이 SIGPIPE로 죽지 않는다.
+    /// 써 보기에서 앱이 종료 상태 141로 죽었다. 여기서 죽으면 테스트 호스트째 끝난다.
+    func testClientHangingUpBeforeTheReplyDoesNotKillTheApp() throws {
+        let server = CommandSocketServer(path: path) { request in
+            try? await Task.sleep(nanoseconds: 200_000_000)
+            return .success(CommandOutput(text: "late:\(request.command)", result: .null))
+        }
+        servers.append(server)
+        XCTAssertEqual(server.start(), .listening)
+
+        for _ in 0..<3 {
+            var address = try XCTUnwrap(CommandSocket.address(for: path))
+            let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+            XCTAssertTrue(CommandSocket.connect(fd, to: &address))
+            XCTAssertTrue(CommandSocket.writeAll(fd, Data(#"{"command":"x","arguments":{}}"#.utf8 + [UInt8(ascii: "\n")])))
+            close(fd)
+        }
+        Thread.sleep(forTimeInterval: 0.5)
+        XCTAssertEqual(try send("y").text, "late:y", "끊긴 연결에 답을 쓴 뒤에도 살아서 답한다")
+    }
+
     func testTooLongPathFailsClearly() {
         path = "/tmp/" + String(repeating: "p", count: 120) + ".sock"
         guard case .failed = startServer(reply: "first") else { return XCTFail("긴 경로는 잘리지 않고 실패해야 해요") }

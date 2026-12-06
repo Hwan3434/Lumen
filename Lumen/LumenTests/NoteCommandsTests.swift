@@ -37,7 +37,8 @@ final class NoteCommandsTests: XCTestCase {
         } catch let error as CommandFailure {
             return error.message
         } catch {
-            return "\(error)"
+            XCTFail("CommandFailure가 아닌 오류예요: \(error)")
+            return nil
         }
     }
 
@@ -48,9 +49,41 @@ final class NoteCommandsTests: XCTestCase {
         try writeNote("2000-bbbb", "회의 메모")
         let vm = NotesViewModel(notesDir: notesDir)
 
-        let output = NoteCommands.list(vm)
-        XCTAssertEqual(output.text, "1000-aaaa  장 볼 것  우유 계란\n2000-bbbb  회의 메모")
+        let output = try NoteCommands.list(vm)
+        XCTAssertEqual(output.text, "1000-aaaa  장 볼 것  우유 계란\n2000-bbbb  회의 메모\n")
         XCTAssertEqual(try json(output.result), #"{"notes":[{"id":"1000-aaaa","preview":"우유 계란","title":"장 볼 것"},{"id":"2000-bbbb","preview":"","title":"회의 메모"}]}"#)
+    }
+
+    /// 순서는 id가 아니라 사이드바 순서(`.order.json`)다.
+    func testListFollowsTheSidebarOrder() throws {
+        try writeNote("1000-aaaa", "첫째로 만든 노트")
+        try writeNote("2000-bbbb", "둘째로 만든 노트")
+        try Data(#"["2000-bbbb","1000-aaaa"]"#.utf8).write(to: notesDir.appendingPathComponent(".order.json"))
+        let vm = NotesViewModel(notesDir: notesDir)
+
+        XCTAssertEqual(try NoteCommands.list(vm).text, "2000-bbbb  둘째로 만든 노트\n1000-aaaa  첫째로 만든 노트\n")
+    }
+
+    /// 패널을 연 적 없이 빈 폴더에 명령이 먼저 와도 패널을 처음 열 때처럼 빈 노트 하나가 생긴다.
+    func testListOnAnEmptyFolderShowsOneNewNote() throws {
+        let vm = NotesViewModel(notesDir: notesDir)
+
+        let id = try XCTUnwrap(vm.notes.first?.id)
+        XCTAssertEqual(try NoteCommands.list(vm).text, "\(id)  새 노트\n")
+        XCTAssertEqual(diskText(id), "")
+    }
+
+    /// 저장이 실패한 실행에서는 디스크를 다시 읽지 않으므로, 옛 목록을 성공으로 내지 않는다.
+    func testCommandsFailAfterAWriteFailure() throws {
+        try writeNote("1000-aaaa", "옛 글")
+        let vm = NotesViewModel(notesDir: notesDir)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: notesDir.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: notesDir.path) }
+        vm.draftDidChange("저장되지 못할 글")
+
+        XCTAssertEqual(failure { try NoteCommands.list(vm) },
+                       "이번 실행에서 노트 저장이 실패해 노트 폴더를 다시 읽지 않았어요. 노트 패널에서 저장 실패를 확인해 주세요")
+        XCTAssertNotNil(failure { try NoteCommands.read(vm, id: "1000") })
     }
 
     func testListPicksUpNotesAddedOutsideLumen() throws {
@@ -58,7 +91,7 @@ final class NoteCommandsTests: XCTestCase {
         let vm = NotesViewModel(notesDir: notesDir)
         try writeNote("2000-bbbb", "밖에서 만든 노트")
 
-        XCTAssertEqual(NoteCommands.list(vm).text, "1000-aaaa  처음 노트\n2000-bbbb  밖에서 만든 노트")
+        XCTAssertEqual(try NoteCommands.list(vm).text, "1000-aaaa  처음 노트\n2000-bbbb  밖에서 만든 노트\n")
     }
 
     /// 읽기 명령이 파일을 쓰는 경우 하나: 노트가 모두 사라졌으면 패널을 열 때처럼 빈 노트 하나를 만든다.
@@ -67,7 +100,7 @@ final class NoteCommandsTests: XCTestCase {
         let vm = NotesViewModel(notesDir: notesDir)
         try FileManager.default.removeItem(at: notesDir.appendingPathComponent("1000-aaaa.md"))
 
-        let notes = NoteCommands.list(vm)
+        let notes = try NoteCommands.list(vm)
         guard case .object(let object) = notes.result, case .array(let items) = object["notes"] else {
             return XCTFail("notes 배열이 있어야 해요: \(notes.result)")
         }
@@ -111,20 +144,19 @@ final class NoteCommandsTests: XCTestCase {
         try writeNote("2000-cccc", "셋째")
         let vm = NotesViewModel(notesDir: notesDir)
 
-        let message = try XCTUnwrap(failure { try NoteCommands.read(vm, id: "1000") })
-        XCTAssertTrue(message.contains("1000-aaaa  첫째"), message)
-        XCTAssertTrue(message.contains("1000-bbbb  둘째"), message)
-        XCTAssertFalse(message.contains("2000-cccc"), message)
+        XCTAssertEqual(failure { try NoteCommands.read(vm, id: "1000") },
+                       "1000(으)로 시작하는 노트가 여럿이에요. 더 길게 쳐 주세요:\n1000-aaaa  첫째\n1000-bbbb  둘째")
     }
 
     func testUnknownIdFails() throws {
         try writeNote("1000-aaaa", "첫째")
         let vm = NotesViewModel(notesDir: notesDir)
 
-        let message = try XCTUnwrap(failure { try NoteCommands.read(vm, id: "9") })
-        XCTAssertTrue(message.contains("9"), message)
-        XCTAssertNotNil(failure { try NoteCommands.read(vm, id: "") }, "빈 id는 모든 노트와 겹치므로 받지 않아요")
-        XCTAssertNotNil(failure { try NoteCommands.read(vm, id: "  ") })
+        XCTAssertEqual(failure { try NoteCommands.read(vm, id: "9") },
+                       "9(으)로 시작하는 노트가 없어요. id는 lumen notes list로 볼 수 있어요")
+        XCTAssertEqual(failure { try NoteCommands.read(vm, id: "") }, "노트 id가 비었어요", "빈 id는 모든 노트와 겹치므로 받지 않아요")
+        XCTAssertEqual(failure { try NoteCommands.read(vm, id: "  ") }, "노트 id가 비었어요")
+        XCTAssertEqual(vm.notes.map(\.id), ["1000-aaaa"], "없는 id로 노트를 만들지 않아요")
     }
 
     /// 읽기 명령이 파일을 쓰는 경우 둘: 치던 글은 먼저 디스크에 내리고, 화면에 보이는 글을 답한다.

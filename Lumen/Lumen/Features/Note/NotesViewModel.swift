@@ -72,7 +72,7 @@ final class NotesViewModel {
     private let store: NoteStore
     /// 이번 실행에서 본문 쓰기가 한 번이라도 실패했는지. 그 뒤로는 메모리가 디스크보다 새로울 수 있어
     /// `reloadFromDisk()`가 디스크 내용으로 덮지 않는다.
-    private var hadWriteFailure = false
+    private(set) var hadWriteFailure = false
 
     /// 기본값은 실제 저장 위치. 테스트가 사용자의 진짜 노트를 건드리지 않도록 주입 가능하게 열어둔다.
     init(notesDir: URL = LumenStorage.url(for: .notesDir)) {

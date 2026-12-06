@@ -26,7 +26,7 @@ final class NoteFeature: BuiltInFeature {
         let controller = windowController
         return [
             FeatureCommand(spec: CommandCatalog.notesList) { _ in
-                NoteCommands.list(controller.notesViewModel)
+                try NoteCommands.list(controller.notesViewModel)
             },
             FeatureCommand(spec: CommandCatalog.notesRead) { arguments in
                 try NoteCommands.read(controller.notesViewModel, id: arguments["id"] ?? "")

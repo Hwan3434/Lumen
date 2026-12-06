@@ -7,12 +7,12 @@ final class LumenCLITests: XCTestCase {
     private let specs: [CommandSpec] = [
         CommandSpec(name: "notes.list", summary: "목록", example: "lumen notes list"),
         CommandSpec(name: "notes.read", arguments: [.init(name: "id", label: "id")], summary: "읽기", example: ""),
-        CommandSpec(name: "notes.new", arguments: [.init(name: "text", label: "글", isOptional: true, readsStdin: true)],
+        CommandSpec(name: "notes.new", arguments: [.init(name: "text", label: "글", isOptional: true, readsStdin: true, takesRest: true)],
                     summary: "만들기", example: ""),
         CommandSpec(name: "schedule.list", options: [.init(name: "from", label: "날짜", isDate: true),
                                                     .init(name: "to", label: "날짜", isDate: true)],
                     summary: "기간", example: ""),
-        CommandSpec(name: "clipboard.search", arguments: [.init(name: "query", label: "검색어")], summary: "찾기", example: ""),
+        CommandSpec(name: "clipboard.search", arguments: [.init(name: "query", label: "검색어", takesRest: true)], summary: "찾기", example: ""),
     ]
 
     private func parse(_ words: [String], stdin: String? = nil) -> Result<CLIArguments.Action, CLIArguments.UsageError> {
@@ -80,6 +80,9 @@ final class LumenCLITests: XCTestCase {
         XCTAssertTrue(isUsageError(["notes"]), "낱말이 모자란 명령")
         XCTAssertTrue(isUsageError(["notes", "read"]), "빠진 인자")
         XCTAssertTrue(isUsageError(["notes", "list", "extra"]), "남는 인자")
+        XCTAssertTrue(isUsageError(["notes", "read", "17", "18"]), "이어 받지 않는 인자는 낱말 하나만 받는다")
+        guard case .failure(let unknown) = parse(["notes", "list", "--jsn"]) else { return XCTFail("모르는 옵션") }
+        XCTAssertTrue(unknown.message.hasPrefix("모르는 옵션이에요: --jsn"), unknown.message)
     }
 
     func testHelpAndVersionStayLocal() {
@@ -105,7 +108,7 @@ final class LumenCLITests: XCTestCase {
     }
 
     private let sampleOutput = CommandOutput(
-        text: "1700-ab  장 볼 것",
+        text: "1700-ab  장 볼 것\n",
         result: .object(["notes": .array([.object(["id": .string("1700-ab"), "title": .string("장 볼 것")])])])
     )
 
@@ -114,6 +117,12 @@ final class LumenCLITests: XCTestCase {
         XCTAssertEqual(code, .success)
         XCTAssertEqual(io.out, "1700-ab  장 볼 것\n")
         XCTAssertEqual(io.err, "")
+    }
+
+    /// 줄바꿈은 명령이 정한다. 끝 줄바꿈 없는 본문을 `> 파일`로 받아도 같아야 한다.
+    func testPrintsTextAsIs() {
+        let body = CommandOutput(text: "끝 줄바꿈 없음", result: .null)
+        XCTAssertEqual(run(["notes", "read", "1"]) { _ in .success(body) }.1.out, "끝 줄바꿈 없음")
     }
 
     func testPrintsOneJSONValueWithJSONFlag() throws {

@@ -61,19 +61,18 @@ nonisolated enum CLIArguments {
                 continue
             }
             let body = word.dropFirst(2)
-            let name: String
+            let equals = body.firstIndex(of: "=")
+            let name = String(equals.map { body[..<$0] } ?? body)
+            guard let option = spec.options.first(where: { $0.name == name }) else {
+                throw UsageError(message: "모르는 옵션이에요: --\(name)")
+            }
             let value: String
-            if let equals = body.firstIndex(of: "=") {
-                name = String(body[..<equals])
+            if let equals {
                 value = String(body[body.index(after: equals)...])
             } else {
-                name = String(body)
                 guard index < words.count else { throw UsageError(message: "--\(name) 뒤에 값을 넣어 주세요") }
                 value = words[index]
                 index += 1
-            }
-            guard let option = spec.options.first(where: { $0.name == name }) else {
-                throw UsageError(message: "모르는 옵션이에요: --\(name)")
             }
             if option.isDate, !isDay(value) {
                 throw UsageError(message: "--\(name)의 날짜는 2026-12-10 모양으로 써 주세요: \(value)")
@@ -88,7 +87,7 @@ nonisolated enum CLIArguments {
         for (position, argument) in spec.arguments.enumerated() {
             let isLast = position == spec.arguments.count - 1
             if position < positionals.count {
-                result[argument.name] = isLast
+                result[argument.name] = isLast && argument.takesRest
                     ? positionals[position...].joined(separator: " ")
                     : positionals[position]
             } else if argument.readsStdin {
@@ -100,8 +99,11 @@ nonisolated enum CLIArguments {
                 throw UsageError(message: "\(argument.label) 인자가 빠졌어요")
             }
         }
-        if positionals.count > spec.arguments.count, spec.arguments.isEmpty {
-            throw UsageError(message: "이 명령은 인자를 받지 않아요: \(positionals.joined(separator: " "))")
+        if positionals.count > spec.arguments.count, !(spec.arguments.last?.takesRest ?? false) {
+            let extra = positionals[spec.arguments.count...].joined(separator: " ")
+            throw UsageError(message: spec.arguments.isEmpty
+                ? "이 명령은 인자를 받지 않아요: \(extra)"
+                : "인자가 너무 많아요: \(extra)")
         }
         return result
     }

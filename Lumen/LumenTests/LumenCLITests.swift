@@ -189,8 +189,8 @@ final class LumenCLITests: XCTestCase {
         let link = bin.appendingPathComponent("lumen")
         try FileManager.default.createSymbolicLink(at: link, withDestinationURL: executable)
 
-        XCTAssertEqual(LumenCLI.appBundleURL(executable: link).resolvingSymlinksInPath(), app.resolvingSymlinksInPath())
-        XCTAssertEqual(LumenCLI.appBundleURL(executable: executable).resolvingSymlinksInPath(), app.resolvingSymlinksInPath())
+        XCTAssertEqual(LumenCLI.appBundleURL(executable: link).resolvingSymlinksInPath().path, app.resolvingSymlinksInPath().path)
+        XCTAssertEqual(LumenCLI.appBundleURL(executable: executable).resolvingSymlinksInPath().path, app.resolvingSymlinksInPath().path)
         XCTAssertEqual(Bundle(url: LumenCLI.appBundleURL(executable: link))?.infoDictionary?["CFBundleShortVersionString"] as? String,
                        "9.8.7")
     }

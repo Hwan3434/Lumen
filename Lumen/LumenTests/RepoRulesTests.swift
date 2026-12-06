@@ -57,6 +57,41 @@ final class RepoRulesTests: XCTestCase {
         }
     }
 
+    // 명령줄 도구(`lumen`)는 앱 실행 파일을 같이 쓴다. CLI로 갈린 길이 LumenApp이나 AppDelegate에 닿으면
+    // 설치된 Lumen의 단축키, 클램쉘 모드, 설정을 건드린다(docs/pitfalls.md).
+    func testCommandLineBranchComesBeforeTheApp() throws {
+        let entry = try String(contentsOf: projectRoot.appendingPathComponent("Lumen/LumenApp.swift"), encoding: .utf8)
+        // 주석이 아닌 코드 줄만 본다.
+        let branch = entry.range(of: #"(?m)^\s*if LumenCLI\.handles\(CommandLine\.arguments\)"#, options: .regularExpression)
+        let app = entry.range(of: #"(?m)^\s*LumenApp\.main\(\)"#, options: .regularExpression)
+        XCTAssertNotNil(branch, "LumenApp.swift의 시작점이 LumenCLI.handles로 CLI인지 먼저 가려야 해요.")
+        XCTAssertNotNil(app, "LumenApp.swift의 시작점이 CLI가 아닐 때 LumenApp.main()을 불러야 해요.")
+        if let branch, let app {
+            XCTAssertLessThan(branch.lowerBound, app.lowerBound, "CLI를 가르는 줄을 LumenApp.main()보다 앞에 두세요.")
+        }
+        XCTAssertNotNil(entry.range(of: #"if LumenCLI\.handles\(CommandLine\.arguments\) \{\s*exit\(LumenCLI\.run\(CommandLine\.arguments\)"#,
+                                    options: .regularExpression),
+                        "CLI로 갈린 길은 그 자리에서 exit로 끝내야 해요. 끝내지 않으면 LumenApp.main()으로 넘어가 두 번째 Lumen이 떠요.")
+        let mains = try swiftFiles(in: "Lumen").filter { $0.text.contains("@main") }.map(\.name)
+        XCTAssertEqual(mains, ["LumenApp.swift"], "@main은 LumenApp.swift의 시작점 하나에만 두세요.")
+        XCTAssertNotNil(entry.range(of: #"@main\s+enum LumenEntry"#, options: .regularExpression),
+                        "@main은 CLI를 먼저 가르는 LumenEntry에 두고, LumenApp에서는 떼세요.")
+    }
+
+    func testCommandLineCodeStaysAwayFromAppState() throws {
+        let forbidden = ["UserDefaults", "AppDelegate", "NSApplication", "NSApp", ".shared", "LumenStorage.baseURL"]
+        let files = try swiftFiles(in: "Lumen/CLI")
+        XCTAssertFalse(files.isEmpty, "Lumen/CLI 폴더를 찾지 못했어요. CLI 파일을 옮겼다면 이 검사의 폴더도 고치세요.")
+        for file in files {
+            for pattern in forbidden {
+                XCTAssertFalse(file.text.contains(pattern), """
+                    CLI/\(file.name)에서 \(pattern)를 써요. CLI는 인자를 풀고 소켓으로 보내고 답을 찍기만 해요. \
+                    앱 상태는 실행 중인 Lumen이 소켓 너머에서 다뤄요.
+                    """)
+            }
+        }
+    }
+
     func testAppCodeUsesDesignTokensForColorAndFont() throws {
         let forbidden = ["Color(red:", "Color(.sRGB", "NSColor(red:", ".font(.system(size:", "NSFont.systemFont(ofSize:"]
         for file in try swiftFiles(in: "Lumen") where !file.name.hasPrefix("DesignSystem/") {

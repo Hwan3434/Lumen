@@ -7,7 +7,7 @@ private typealias P = LumenTokens.Palette
 /// 플러그인 탭은 `SchedulePlugins.all` 중 `hasSettingsTab`인 것만 등록 순서대로 나온다.
 struct SettingsView: View {
     enum Tab: Hashable {
-        case ui, hiddenApps, power
+        case ui, hiddenApps, power, commandLine
         case dashboard
         case plugin(SchedulePluginID)
 
@@ -16,6 +16,7 @@ struct SettingsView: View {
             case .ui:         return "UI"
             case .hiddenApps: return "숨긴 앱"
             case .power:      return "전원"
+            case .commandLine: return "명령줄"
             case .dashboard:  return "대시보드"
             case .plugin(let id): return SchedulePlugins.plugin(id)?.displayName ?? id.rawValue
             }
@@ -26,13 +27,14 @@ struct SettingsView: View {
             case .ui:         return "palette"
             case .hiddenApps: return "eye-off"
             case .power:      return "flame"
+            case .commandLine: return "link"
             case .dashboard:  return "layout-grid"
             case .plugin(let id): return SchedulePlugins.plugin(id)?.iconName ?? "circle-help"
             }
         }
     }
 
-    static let generalTabs: [Tab] = [.ui, .hiddenApps, .power]
+    static let generalTabs: [Tab] = [.ui, .hiddenApps, .power, .commandLine]
     static var scheduleTabs: [Tab] {
         [.dashboard] + SchedulePlugins.all.filter(\.hasSettingsTab).map { .plugin($0.id) }
     }
@@ -104,6 +106,7 @@ struct SettingsView: View {
         case .ui:         UISettingsTab(action: actionVM)
         case .hiddenApps: HiddenAppsSettingsTab(action: actionVM)
         case .power:      PowerSettingsTab(action: actionVM)
+        case .commandLine: CommandLineSettingsTab(action: actionVM)
         case .dashboard:  DashboardSettingsTab(action: actionVM)
         case .plugin(let id):
             if let plugin = SchedulePlugins.plugin(id) {

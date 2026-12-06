@@ -74,7 +74,7 @@ nonisolated enum LumenCLI {
             io.out(helpText(specs: specs))
             return .success
         case .version(let json):
-            let info = Bundle.main.infoDictionary ?? [:]
+            let info = appInfo
             let version = info["CFBundleShortVersionString"] as? String ?? "?"
             let build = info["CFBundleVersion"] as? String ?? "?"
             if json {
@@ -111,6 +111,14 @@ nonisolated enum LumenCLI {
             }
             return .success
         }
+    }
+
+    /// `Lumen.app`의 Info.plist 값. `~/.local/bin/lumen` 링크로 불리면 `Bundle.main`이 링크가 있는 폴더를 번들로 알아
+    /// 비어 있으므로, 실행 파일의 진짜 경로(`Lumen.app/Contents/MacOS/Lumen`)에서 번들을 찾는다.
+    private static var appInfo: [String: Any] {
+        guard let executable = Bundle.main.executableURL?.resolvingSymlinksInPath() else { return [:] }
+        let app = executable.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        return Bundle(url: app)?.infoDictionary ?? [:]
     }
 
     /// `--json` 출력. 키를 정렬한 한 줄이다.

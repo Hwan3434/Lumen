@@ -47,15 +47,18 @@ nonisolated enum CommandSocket {
 
     /// 붙은 소켓을 돌려준다. 거부(ECONNREFUSED)는 비정상 종료가 남긴 파일일 수도, 연결이 몰려 앱의 대기열이 찬 것일
     /// 수도 있다(써 본 결과). 대기열이 찼을 때 꺼져 있다고 답하지 않게 잠깐(0.5초) 다시 붙어 본다.
+    /// 거부당한 뒤의 ENOENT는 뜨는 앱이 남은 파일을 지우고 새로 묶는 사이이므로 마찬가지로 다시 붙어 본다.
     private static func connected(to address: inout sockaddr_un) throws -> Int32 {
         let deadline = Date().addingTimeInterval(0.5)
+        var refused = false
         while true {
             let fd = socket(AF_UNIX, SOCK_STREAM, 0)
             guard fd >= 0 else { throw SendFailure.broken("소켓을 만들지 못했어요(errno \(errno))") }
             if connect(fd, to: &address) { return fd }
             let code = errno
             close(fd)
-            if code == ECONNREFUSED, Date() < deadline {
+            if code == ECONNREFUSED { refused = true }
+            if refused, code == ECONNREFUSED || code == ENOENT, Date() < deadline {
                 usleep(50_000)
                 continue
             }

@@ -86,18 +86,24 @@ final class CommandSocketTests: XCTestCase {
         XCTAssertEqual(bound, 0)
         close(fd)
 
-        let started = expectation(description: "서버가 뜸")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-            XCTAssertEqual(self.startServer(reply: "late"), .listening)
-            started.fulfill()
-        }
+        // 보내기가 먼저 시작해 거부당한 뒤에 서버가 떠야 다시 붙어 보는 길을 지난다.
         var text: String?
+        var sendStarted = Date.distantFuture
         let sent = expectation(description: "보냄")
         DispatchQueue.global().async {
+            sendStarted = Date()
             text = try? self.send("x").text
             sent.fulfill()
         }
+        let started = expectation(description: "서버가 뜸")
+        var serverStarted = Date.distantPast
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            serverStarted = Date()
+            XCTAssertEqual(self.startServer(reply: "late"), .listening)
+            started.fulfill()
+        }
         wait(for: [started, sent], timeout: 5)
+        XCTAssertLessThan(sendStarted, serverStarted, "서버가 뜨기 전에 보내기 시작해야 다시 붙어 보는지 볼 수 있어요")
         XCTAssertEqual(text, "late:x")
     }
 

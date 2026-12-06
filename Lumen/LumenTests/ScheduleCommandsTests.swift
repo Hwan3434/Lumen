@@ -11,6 +11,14 @@ final class ScheduleCommandsTests: XCTestCase {
 
     private func day(_ text: String) -> Date { DateParsers.ymd.date(from: text)! }
 
+    /// 그날 `hour`시를 지금 시간대의 오프셋을 붙여 쓴 문자열(`2026-12-10T14:00:00+09:00`).
+    private func local(_ text: String, hour: Int) -> String {
+        let date = day(text).addingTimeInterval(TimeInterval(hour * 3600))
+        let seconds = TimeZone.current.secondsFromGMT(for: date)
+        let offset = seconds == 0 ? "Z" : String(format: "%@%02d:%02d", seconds < 0 ? "-" : "+", abs(seconds) / 3600, abs(seconds) % 3600 / 60)
+        return "\(text)T\(String(format: "%02d", hour)):00:00\(offset)"
+    }
+
     private func allDay(_ id: String, _ plugin: FakeSchedulePlugin, group: String = "g", title: String,
                         start: String, end: String? = nil, kind: ScheduleItem.Kind = .event) -> ScheduleItem {
         ScheduleItem(id: id, plugin: plugin.id, group: group, title: title, start: day(start), end: end.map(day),
@@ -42,6 +50,8 @@ final class ScheduleCommandsTests: XCTestCase {
         let gate = Gate()
         slow.beforeReturn = { await gate.wait() }
         let store = ScheduleStore(plugins: [slow])
+        // 상한이 듣지 않는 회귀가 생겨도 테스트가 멈추지 않고 실패하게, 넉넉히 기다린 뒤 조회를 푼다.
+        Task { try? await Task.sleep(for: .seconds(5)); gate.open() }
 
         await assertFailure(containing: "Jira") {
             try await ScheduleCommands.today(store, now: self.now, timeout: .milliseconds(100))
@@ -112,7 +122,8 @@ final class ScheduleCommandsTests: XCTestCase {
         plugin.items = [
             allDay("trip", plugin, title: "출장", start: "2026-12-08", end: "2026-12-11"),
             timed("meet", plugin, title: "회의", start: "2026-12-12", from: 14, to: 15),
-            allDay("before", plugin, title: "지난 일", start: "2026-12-07"),
+            allDay("edge", plugin, title: "어제부터", start: "2026-12-09", end: "2026-12-10"),
+            allDay("before", plugin, title: "지난 일", start: "2026-12-09"),
             allDay("after", plugin, title: "나중 일", start: "2026-12-13"),
             allDay("secret", plugin, group: "hidden", title: "숨긴 묶음", start: "2026-12-12"),
             allDay("sprint", plugin, title: "스프린트", start: "2026-12-01", end: "2026-12-20", kind: .span),
@@ -123,6 +134,7 @@ final class ScheduleCommandsTests: XCTestCase {
 
         XCTAssertEqual(output.text, """
         2026-12-08~2026-12-11  출장  (g)
+        2026-12-09~2026-12-10  어제부터  (g)
         2026-12-12 14:00~15:00  회의  (g)
 
         """, "걸친 항목만, 숨긴 묶음과 기간 항목은 빼고, 시작 순서로")
@@ -133,6 +145,9 @@ final class ScheduleCommandsTests: XCTestCase {
         plugin.items = [
             allDay("trip", plugin, title: "출장", start: "2026-12-10", end: "2026-12-11"),
             timed("meet", plugin, title: "회의", start: "2026-12-10", from: 14, to: 15),
+            ScheduleItem(id: "PROJ-1", plugin: plugin.id, group: "g", title: "마감", start: day("2026-12-10").addingTimeInterval(16 * 3600),
+                         end: nil, isAllDay: false, kind: .task, status: .inProgress, subtitle: "PROJ-1", location: "3층",
+                         url: URL(string: "https://example.com/PROJ-1")),
         ]
         let store = ScheduleStore(plugins: [plugin])
 
@@ -143,16 +158,24 @@ final class ScheduleCommandsTests: XCTestCase {
         }
         XCTAssertEqual(root["from"], .string("2026-12-10"))
         XCTAssertEqual(root["to"], .string("2026-12-10"))
-        XCTAssertEqual(items.count, 2)
+        XCTAssertEqual(items.count, 3)
         XCTAssertEqual(items[0], .object([
             "id": .string("trip"), "source": .string(plugin.id.rawValue), "group": .string("g"),
             "title": .string("출장"), "kind": .string("event"), "allDay": .bool(true),
             "start": .string("2026-12-10"), "end": .string("2026-12-11"),
         ]), "종일 항목은 날짜만, 끝은 포함하는 마지막 날")
-        guard case .object(let meet) = items[1], case .string(let start)? = meet["start"] else { return XCTFail() }
-        XCTAssertEqual(ISO8601DateFormatter().date(from: start), day("2026-12-10").addingTimeInterval(14 * 3600),
-                       "시간 일정은 시간대가 붙은 ISO 8601")
-        XCTAssertEqual(meet["allDay"], .bool(false))
+        XCTAssertEqual(items[1], .object([
+            "id": .string("meet"), "source": .string(plugin.id.rawValue), "group": .string("g"),
+            "title": .string("회의"), "kind": .string("event"), "allDay": .bool(false),
+            "start": .string(local("2026-12-10", hour: 14)), "end": .string(local("2026-12-10", hour: 15)),
+        ]), "시간 일정은 지금 시간대가 붙은 ISO 8601")
+        XCTAssertEqual(items[2], .object([
+            "id": .string("PROJ-1"), "source": .string(plugin.id.rawValue), "group": .string("g"),
+            "title": .string("마감"), "kind": .string("task"), "allDay": .bool(false),
+            "start": .string(local("2026-12-10", hour: 16)), "end": .null,
+            "status": .string("inProgress"), "subtitle": .string("PROJ-1"), "location": .string("3층"),
+            "url": .string("https://example.com/PROJ-1"),
+        ]), "끝이 없으면 null, 있는 선택 키는 담는다")
     }
 
     // MARK: - 내 일정 추가
@@ -181,11 +204,12 @@ final class ScheduleCommandsTests: XCTestCase {
 
         XCTAssertEqual(added.map(\.title), ["휴가"])
         XCTAssertEqual(output.text, "내 일정에 넣었어요: 2026-12-10~2026-12-12  휴가\n")
-        guard case .object(let json) = output.result else { return XCTFail("\(output.result)") }
-        XCTAssertEqual(json["title"], .string("휴가"))
-        XCTAssertEqual(json["start"], .string("2026-12-10"))
-        XCTAssertEqual(json["end"], .string("2026-12-12"))
-        XCTAssertEqual(json["source"], .string("local"))
+        XCTAssertEqual(output.result, .object([
+            "id": .string("local.\(added[0].id.uuidString)"), "source": .string("local"), "group": .string("내 일정"),
+            "title": .string("휴가"), "kind": .string("event"), "allDay": .bool(true),
+            "start": .string("2026-12-10"), "end": .string("2026-12-12"), "subtitle": .string("내 일정"),
+            "visible": .bool(true),
+        ]))
 
         XCTAssertNil(try? ScheduleCommands.add({ added.append($0) }, title: "", on: "2026-12-10", until: nil, isVisible: true))
         XCTAssertEqual(added.count, 1, "틀린 요청은 더하지 않는다")
@@ -195,6 +219,8 @@ final class ScheduleCommandsTests: XCTestCase {
         let output = try ScheduleCommands.add({ _ in }, title: "치과", on: "2026-12-10", until: nil, isVisible: false)
         XCTAssertEqual(output.text, "내 일정에 넣었어요: 2026-12-10  치과\n"
                        + "내 일정 묶음을 숨겨 두어 일정 화면과 lumen schedule에는 보이지 않아요\n")
+        guard case .object(let json) = output.result else { return XCTFail("\(output.result)") }
+        XCTAssertEqual(json["visible"], .bool(false), "--json으로 부른 에이전트도 숨겨진 것을 알 수 있다")
     }
 
     // MARK: - 명령 이름과 인자

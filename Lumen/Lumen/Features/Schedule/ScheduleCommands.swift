@@ -43,7 +43,10 @@ enum ScheduleCommands {
         if !isVisible {
             text += "내 일정 묶음을 숨겨 두어 일정 화면과 lumen schedule에는 보이지 않아요\n"
         }
-        return CommandOutput(text: text, result: json(item, groupName: LocalPlugin.groupName))
+        var result = json(item, groupName: LocalPlugin.groupName)
+        // 안내는 사람용 글에만 있으니, --json으로 부른 쪽도 숨겨진 것을 알 수 있게 담는다.
+        result["visible"] = .bool(isVisible)
+        return CommandOutput(text: text, result: .object(result))
     }
 
     static func makeEvent(title: String, on: String, until: String?) throws -> LocalEvent {
@@ -126,7 +129,7 @@ enum ScheduleCommands {
         let result = JSONValue.object([
             "from": .string(ymd(from)),
             "to": .string(ymd(to)),
-            "items": .array(items.map { json($0, groupName: groupNames[$0.groupKey] ?? $0.group) }),
+            "items": .array(items.map { .object(json($0, groupName: groupNames[$0.groupKey] ?? $0.group)) }),
         ])
         return CommandOutput(text: text.isEmpty ? "일정이 없어요\n" : text, result: result)
     }
@@ -144,7 +147,7 @@ enum ScheduleCommands {
     }
 
     /// 종일 항목은 날짜만, 끝은 포함하는 마지막 날(`lastDay`)이다. 시간 일정은 시간대가 붙은 ISO 8601이다.
-    private static func json(_ item: ScheduleItem, groupName: String) -> JSONValue {
+    private static func json(_ item: ScheduleItem, groupName: String) -> [String: JSONValue] {
         var object: [String: JSONValue] = [
             "id": .string(item.id),
             "source": .string(item.plugin.rawValue),
@@ -164,7 +167,7 @@ enum ScheduleCommands {
         if let subtitle = item.subtitle { object["subtitle"] = .string(subtitle) }
         if let location = item.location { object["location"] = .string(location) }
         if let url = item.url { object["url"] = .string(url.absoluteString) }
-        return .object(object)
+        return object
     }
 
     // MARK: - 날짜

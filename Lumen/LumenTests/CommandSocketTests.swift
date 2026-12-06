@@ -118,12 +118,24 @@ final class CommandSocketTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: path))
     }
 
-    func testOversizedRequestIsCutOff() {
+    func testOversizedRequestIsRefusedBeforeSending() {
         XCTAssertEqual(startServer(reply: "first"), .listening)
         let huge = String(repeating: "a", count: CommandSocket.maxRequestBytes + 10)
         XCTAssertThrowsError(try send("x", arguments: ["text": huge])) {
-            guard case .broken = $0 as? CommandSocket.SendFailure else { return XCTFail("답 없이 끊겨야 해요: \($0)") }
+            XCTAssertEqual($0 as? CommandSocket.SendFailure, .broken("보낼 글이 너무 길어요(1024KB까지)"))
         }
+    }
+
+    /// 상한을 넘는 줄은 앱이 읽다 말고 끊고, 그 뒤에도 계속 듣는다.
+    func testServerCutsOffAnOversizedLine() throws {
+        XCTAssertEqual(startServer(reply: "first"), .listening)
+        var address = try XCTUnwrap(CommandSocket.address(for: path))
+        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        defer { close(fd) }
+        XCTAssertTrue(CommandSocket.connect(fd, to: &address))
+        CommandSocket.prepare(fd, timeout: 5)
+        _ = CommandSocket.writeAll(fd, Data(repeating: UInt8(ascii: "a"), count: CommandSocket.maxRequestBytes + 10))
+        guard case .closed = CommandSocket.readLine(fd, limit: Int.max) else { return XCTFail("답 없이 끊겨야 해요") }
         XCTAssertEqual(try? send("x").text, "first:x", "끊은 뒤에도 계속 듣는다")
     }
 

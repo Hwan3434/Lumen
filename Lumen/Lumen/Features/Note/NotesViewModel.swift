@@ -233,11 +233,15 @@ final class NotesViewModel {
     // MARK: - 명령(lumen notes)
 
     /// 본문째 노트를 맨 끝에 만든다. 선택은 바꾸지 않는다(사용자가 보던 노트와 치던 글을 그대로 둔다).
-    /// 쓰기는 끝난 뒤에 돌아오므로, 실패했으면 돌아온 뒤 `hadWriteFailure`가 참이다.
+    /// 쓰기는 끝난 뒤에 돌아온다. 실패했으면 `hadWriteFailure`가 참이고, 쓰지 못한 노트는 목록에 남기지 않는다.
     func addNote(text: String) -> NoteItem {
         let item = NoteItem(id: NoteStore.makeNoteID(), text: text)
         notes.append(item)
         store.write(item, synchronously: true)
+        guard !hadWriteFailure else {
+            notes.removeLast()
+            return item
+        }
         store.writeOrder(notes.map(\.id))
         return item
     }
@@ -245,13 +249,19 @@ final class NotesViewModel {
     /// 노트 끝에 글을 덧붙인다. 앞 글이 줄바꿈으로 끝나지 않으면 줄을 바꿔 붙인다.
     /// 선택된 노트면 치던 글을 먼저 확정하고, 편집 칸의 글(`activeText`)도 늘 함께 바꾼다.
     /// 치던 글이 없을 때 바꾸지 않으면 다음 저장이 옛 `activeText`로 덧붙인 글을 덮는다.
-    func append(_ text: String, toNoteID id: String) -> NoteItem? {
+    /// 쓰기가 실패하면 메모리를 되돌린다. 남겨 두면 다음 저장이 실패로 답한 덧붙임을 파일에 쓴다.
+    /// - Precondition: `id`는 `notes`에 있다(명령이 먼저 찾는다).
+    func append(_ text: String, toNoteID id: String) -> NoteItem {
         commitDraftNow(synchronously: true)
-        guard let index = notes.firstIndex(where: { $0.id == id }) else { return nil }
+        let index = notes.firstIndex { $0.id == id }!
         let old = notes[index].text
         notes[index].text = old.isEmpty || old.hasSuffix("\n") ? old + text : old + "\n" + text
         if id == selectedID { activeText = notes[index].text }
         store.write(notes[index], synchronously: true)
+        if hadWriteFailure {
+            notes[index].text = old
+            if id == selectedID { activeText = old }
+        }
         return notes[index]
     }
 

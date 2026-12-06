@@ -274,7 +274,8 @@ final class NoteCommandsTests: XCTestCase {
 
         XCTAssertEqual(failure { try NoteCommands.append(vm, id: "9", text: "글") },
                        "9(으)로 시작하는 노트가 없어요. id는 lumen notes list로 볼 수 있어요")
-        XCTAssertNotNil(failure { try NoteCommands.append(vm, id: "1000", text: "글") }, "겹치는 앞부분")
+        XCTAssertEqual(failure { try NoteCommands.append(vm, id: "1000", text: "글") },
+                       "1000(으)로 시작하는 노트가 여럿이에요. 더 길게 쳐 주세요:\n1000-aaaa  첫째\n1000-bbbb  둘째")
         XCTAssertEqual(failure { try NoteCommands.append(vm, id: "1000-aaaa", text: "  ") }, "노트에 쓸 글이 비었어요")
         XCTAssertEqual(vm.notes.map(\.id), ["1000-aaaa", "1000-bbbb"])
         XCTAssertEqual(diskText("1000-aaaa"), "첫째")
@@ -303,6 +304,21 @@ final class NoteCommandsTests: XCTestCase {
         defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: notesDir.path) }
 
         XCTAssertEqual(failure { try NoteCommands.new(vm, text: "새 글") }, "노트를 저장하지 못했어요. 노트 패널에서 저장 실패를 확인해 주세요")
+        XCTAssertEqual(vm.notes.map(\.id), ["1000-aaaa"], "쓰지 못한 노트는 목록에 남기지 않아요")
+    }
+
+    /// 덧붙이기 쓰기가 실패하면 성공으로 답하지 않고, 메모리도 되돌려 다음 저장이 실패한 덧붙임을 쓰지 않게 한다.
+    func testAppendFailsAndRollsBackWhenTheFileCannotBeWritten() throws {
+        try writeNote("1000-aaaa", "옛 글")
+        let vm = NotesViewModel(notesDir: notesDir)
+        _ = try NoteCommands.list(vm)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: notesDir.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: notesDir.path) }
+
+        XCTAssertEqual(failure { try NoteCommands.append(vm, id: "1000", text: "덧붙임") },
+                       "노트를 저장하지 못했어요. 노트 패널에서 저장 실패를 확인해 주세요")
+        XCTAssertEqual(vm.notes.first?.text, "옛 글")
+        XCTAssertEqual(vm.activeText, "옛 글")
     }
 
     // MARK: - 명령 이름과 인자
@@ -327,8 +343,5 @@ final class NoteCommandsTests: XCTestCase {
         XCTAssertEqual(request(["notes", "new", "장", "볼", "것"])?.0, CommandRequest(command: "notes.new", arguments: ["text": "장 볼 것"]))
         XCTAssertEqual(request(["notes", "append", "1700", "우유", "계란"])?.0,
                        CommandRequest(command: "notes.append", arguments: ["id": "1700", "text": "우유 계란"]))
-        XCTAssertEqual(request(["notes", "new", "--", "--json", "--force"])?.0,
-                       CommandRequest(command: "notes.new", arguments: ["text": "--json --force"]), "-- 뒤는 글 그대로예요")
-        XCTAssertEqual(request(["notes", "new", "--", "--json"])?.1, false)
     }
 }

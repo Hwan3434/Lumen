@@ -27,6 +27,10 @@ nonisolated enum CommandSocket {
         prepare(fd, timeout: timeout)
 
         var line = try JSONEncoder().encode(request)
+        // 앱은 상한을 넘는 요청을 읽다 말고 끊는다. 그 전에 이유를 알린다(긴 글을 표준 입력으로 넘길 때).
+        guard line.count <= maxRequestBytes else {
+            throw SendFailure.broken("보낼 글이 너무 길어요(\(maxRequestBytes / 1024)KB까지)")
+        }
         line.append(UInt8(ascii: "\n"))
         guard writeAll(fd, line) else {
             throw SendFailure.broken("요청을 보내지 못했어요(errno \(errno))")

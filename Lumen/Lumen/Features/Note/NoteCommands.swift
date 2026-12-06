@@ -39,9 +39,7 @@ enum NoteCommands {
         try requireText(text)
         try reload(viewModel)
         let target = try resolve(id, in: viewModel.notes)
-        guard let note = viewModel.append(text, toNoteID: target.id) else {
-            throw CommandFailure(message: "\(target.id) 노트를 찾지 못했어요")
-        }
+        let note = viewModel.append(text, toNoteID: target.id)
         try requireSaved(viewModel)
         return CommandOutput(text: "\(note.id)에 덧붙였어요\n", result: summary(note))
     }

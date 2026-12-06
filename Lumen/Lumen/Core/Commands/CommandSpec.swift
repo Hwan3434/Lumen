@@ -3,7 +3,7 @@ import Foundation
 /// 명령 하나의 이름, 인자, 도움말. CLI는 이것으로 인자를 풀고 `lumen help`를 만들고,
 /// 기능은 같은 값을 `FeatureCommand`에 담아 처리 코드와 짝짓는다. 앱이 꺼져 있어도 CLI가 읽으므로 데이터만 둔다.
 nonisolated struct CommandSpec: Equatable, Sendable {
-    /// 자리로 받는 인자. 마지막 인자는 남은 낱말을 띄어쓰기로 이어 모두 받는다(`clipboard search 송장 번호`).
+    /// 자리로 받는 인자.
     struct Argument: Equatable, Sendable {
         /// 요청의 `arguments` 키.
         let name: String
@@ -12,6 +12,9 @@ nonisolated struct CommandSpec: Equatable, Sendable {
         var isOptional = false
         /// 빠지면 표준 입력에서 읽는다. 긴 글과 따옴표가 섞인 글을 넘기는 길이다.
         var readsStdin = false
+        /// 마지막 인자일 때 남은 낱말을 띄어쓰기로 이어 모두 받는다(`clipboard search 송장 번호`).
+        /// 아니면 남은 낱말은 쓰는 법 오류다(`notes read 17 18`을 id 하나로 붙이지 않는다).
+        var takesRest = false
     }
 
     /// `--이름 값`이나 `--이름=값`으로 받는 옵션.

@@ -11,14 +11,22 @@ final class NoteWindowController: PanelWindowController {
     override var densityContentSize: NSSize? { Self.panelSize }
     private var viewModel: NotesViewModel?
 
+    /// 노트 패널과 `lumen notes` 명령이 함께 쓰는 뷰 모델. 패널을 처음 열 때나 명령이 처음 올 때 만들고 계속 쓴다.
+    /// 둘이 따로 만들면 `NoteStore`의 직렬 큐가 둘이 되어 서로의 쓰기를 덮는다.
+    var notesViewModel: NotesViewModel {
+        if let viewModel { return viewModel }
+        let created = NotesViewModel()
+        viewModel = created
+        return created
+    }
+
     override func createPanel() -> KeyablePanel {
         let panel = makePanel(size: Self.panelSize, extraStyle: .resizable)
         // 사이드바 .draggable과 충돌해서 끔. 창 이동은 머리 줄의 `WindowDragArea`가 맡는다.
         panel.isMovableByWindowBackground = false
         panel.minSize = NSSize(width: 480, height: 320)
 
-        let vm = NotesViewModel()
-        self.viewModel = vm
+        let vm = notesViewModel
 
         panel.onKeyEvent = { [weak self] keyCode in
             if keyCode == KeyCode.escape { self?.hide(); return true }
@@ -95,7 +103,7 @@ final class NoteWindowController: PanelWindowController {
         viewModel?.flushPendingWrites()
     }
 
-    /// 앱 종료 경로 (NoteFeature.teardown). 패널을 한 번도 안 열었으면 viewModel 자체가 없다.
+    /// 앱 종료 경로 (NoteFeature.teardown). 패널도 명령도 한 번 안 왔으면 viewModel 자체가 없다.
     func flushPendingWrites() {
         viewModel?.flushPendingWrites()
     }

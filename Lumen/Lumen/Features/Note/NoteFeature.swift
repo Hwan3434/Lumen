@@ -21,6 +21,19 @@ final class NoteFeature: BuiltInFeature {
         ]
     }
 
+    /// 노트 명령은 패널과 같은 뷰 모델을 쓴다. 패널을 연 적이 없으면 이때 만든다.
+    var commands: [FeatureCommand] {
+        let controller = windowController
+        return [
+            FeatureCommand(spec: CommandCatalog.notesList) { _ in
+                try NoteCommands.list(controller.notesViewModel)
+            },
+            FeatureCommand(spec: CommandCatalog.notesRead) { arguments in
+                try NoteCommands.read(controller.notesViewModel, id: arguments["id"] ?? "")
+            },
+        ]
+    }
+
     func activate() {
         windowController.toggle()
     }

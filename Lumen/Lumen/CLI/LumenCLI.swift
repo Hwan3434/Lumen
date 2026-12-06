@@ -114,8 +114,9 @@ nonisolated enum LumenCLI {
             }
             if json {
                 io.out(encodeLine(response.result ?? .null))
-            } else if let text = response.text, !text.isEmpty {
-                io.out(text.hasSuffix("\n") ? text : text + "\n")
+            } else if let text = response.text {
+                // 줄바꿈은 명령이 정한다. notes read는 본문을 바이트 그대로 내야 `> 파일`로 받아도 같다.
+                io.out(text)
             }
             return .success
         }

@@ -69,6 +69,9 @@ final class RepoRulesTests: XCTestCase {
         if let branch, let app {
             XCTAssertLessThan(branch.lowerBound, app.lowerBound, "CLI를 가르는 줄을 LumenApp.main()보다 앞에 두세요.")
         }
+        XCTAssertNotNil(entry.range(of: #"if LumenCLI\.handles\(CommandLine\.arguments\) \{\s*exit\(LumenCLI\.run\(CommandLine\.arguments\)"#,
+                                    options: .regularExpression),
+                        "CLI로 갈린 길은 그 자리에서 exit로 끝내야 해요. 끝내지 않으면 LumenApp.main()으로 넘어가 두 번째 Lumen이 떠요.")
         let mains = try swiftFiles(in: "Lumen").filter { $0.text.contains("@main") }.map(\.name)
         XCTAssertEqual(mains, ["LumenApp.swift"], "@main은 LumenApp.swift의 시작점 하나에만 두세요.")
         XCTAssertNotNil(entry.range(of: #"@main\s+enum LumenEntry"#, options: .regularExpression),
@@ -77,7 +80,9 @@ final class RepoRulesTests: XCTestCase {
 
     func testCommandLineCodeStaysAwayFromAppState() throws {
         let forbidden = ["UserDefaults", "AppDelegate", "NSApplication", "NSApp", ".shared", "LumenStorage.baseURL"]
-        for file in try swiftFiles(in: "Lumen/CLI") {
+        let files = try swiftFiles(in: "Lumen/CLI")
+        XCTAssertFalse(files.isEmpty, "Lumen/CLI 폴더를 찾지 못했어요. CLI 파일을 옮겼다면 이 검사의 폴더도 고치세요.")
+        for file in files {
             for pattern in forbidden {
                 XCTAssertFalse(file.text.contains(pattern), """
                     CLI/\(file.name)에서 \(pattern)를 써요. CLI는 인자를 풀고 소켓으로 보내고 답을 찍기만 해요. \

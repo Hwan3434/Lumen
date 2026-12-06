@@ -37,18 +37,26 @@ nonisolated enum LumenCLI {
     /// 실제 실행. 표준 입출력을 쓰고 `Application Support/Lumen`의 소켓으로 보낸다.
     static func run(_ arguments: [String]) -> ExitCode {
         let io = IO(
-            out: { FileHandle.standardOutput.write(Data($0.utf8)) },
-            err: { FileHandle.standardError.write(Data($0.utf8)) },
+            out: { write($0, to: STDOUT_FILENO) },
+            err: { write($0, to: STDERR_FILENO) },
             readStdin: {
                 // 터미널이 붙어 있으면 사람이 칠 때까지 멈추므로 읽지 않는다.
                 guard isatty(STDIN_FILENO) == 0 else { return nil }
-                return String(decoding: FileHandle.standardInput.readDataToEndOfFile(), as: UTF8.self)
+                let text = String(decoding: FileHandle.standardInput.readDataToEndOfFile(), as: UTF8.self)
+                // 붙은 것이 /dev/null이면 빈 글이 된다. 빈 노트를 만들지 않게 읽을 것이 없던 것으로 본다.
+                return text.isEmpty ? nil : text
             }
         )
-        let socketPath = LumenStorage.url(for: .commandSocket).path
         return run(arguments, specs: CommandCatalog.all, io: io) { request in
-            try CommandSocket.send(request, to: socketPath, timeout: replyTimeout)
+            // 경로는 보낼 때만 받는다. 받으면 데이터 폴더를 만들므로 help와 version에서는 부르지 않는다.
+            try CommandSocket.send(request, to: LumenStorage.url(for: .commandSocket).path, timeout: replyTimeout)
         }
+    }
+
+    /// 표준 출력과 표준 오류에 쓴다. 보내기가 SIGPIPE를 무시하므로, 읽는 쪽이 먼저 끝난 파이프(`| head -1`)에
+    /// `FileHandle.write`로 쓰면 예외로 죽는다. POSIX 쓰기로 쓰고 실패하면 조용히 그만둔다.
+    private static func write(_ text: String, to fd: Int32) {
+        _ = CommandSocket.writeAll(fd, Data(text.utf8))
     }
 
     /// 앱이 답을 기다리는 상한. 일정 명령은 Jira 갱신을 기다려 오래 걸릴 수 있어 넉넉히 둔다.
@@ -113,8 +121,7 @@ nonisolated enum LumenCLI {
         }
     }
 
-    /// `Lumen.app`의 Info.plist 값. `~/.local/bin/lumen` 링크로 불리면 `Bundle.main`이 링크가 있는 폴더를 번들로 알아
-    /// 비어 있으므로, 실행 파일의 진짜 경로(`Lumen.app/Contents/MacOS/Lumen`)에서 번들을 찾는다.
+    /// 실행 파일의 진짜 경로(`Lumen.app/Contents/MacOS/Lumen`)에서 `Lumen.app`을 찾는다.
     static func appBundleURL(executable: URL) -> URL {
         executable.resolvingSymlinksInPath()
             .deletingLastPathComponent()   // MacOS
@@ -122,6 +129,8 @@ nonisolated enum LumenCLI {
             .deletingLastPathComponent()   // Lumen.app
     }
 
+    /// `Lumen.app`의 Info.plist 값. `~/.local/bin/lumen` 링크로 불리면 `Bundle.main`이 링크가 있는 폴더를 번들로 알아
+    /// 비어 있으므로(재 본 결과) 실행 파일에서 번들을 찾는다.
     private static var appInfo: [String: Any] {
         guard let executable = Bundle.main.executableURL else { return [:] }
         return Bundle(url: appBundleURL(executable: executable))?.infoDictionary ?? [:]

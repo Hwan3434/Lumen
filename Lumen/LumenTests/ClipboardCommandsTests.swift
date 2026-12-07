@@ -1,7 +1,7 @@
 import XCTest
 @testable import Lumen
 
-/// 클립보드 명령(문서 2장, 4장): 스위치가 꺼져 있으면 오류, 검색 기준은 화면과 같고, 이미지는 내보내지 않고,
+/// 클립보드 명령: 스위치가 꺼져 있으면 오류, 검색 기준은 화면과 같고, 이미지는 내보내지 않고,
 /// 개수와 글자 수에 상한이 있다. 기록 목록을 받아 답을 만드는 순수 함수로 보고, `ClipboardStore.shared`는 부르지 않는다.
 @MainActor
 final class ClipboardCommandsTests: XCTestCase {

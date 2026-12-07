@@ -96,6 +96,35 @@ Lumen은 **⌘Space**로 떠오르는 패널에서 앱 실행 · 계산 · 환�
 
 ---
 
+## 💻 명령줄 도구 `lumen`
+
+터미널과 Claude Code 같은 AI 에이전트가 Lumen의 노트와 일정을 읽고 쓰고, 클립보드 기록을 찾는 명령이에요.
+
+1. `⌘,` → **명령줄** 탭에서 **설치**를 누르면 `~/.local/bin/lumen`이 앱을 가리키는 링크로 생겨요(관리자 암호 없음).
+2. 터미널에서 `lumen`을 못 찾으면 `~/.zshrc`에 `export PATH="$HOME/.local/bin:$PATH"`를 더해요.
+3. `lumen help`로 쓰는 법을 봐요.
+
+```sh
+lumen notes list
+lumen notes read <id>
+echo '# 장 볼 것' | lumen notes new
+lumen notes append <id> 우유
+lumen schedule today
+lumen schedule list --from 2026-12-07 --to 2026-12-13
+lumen events add 치과 예약 --on 2026-12-10
+lumen clipboard search 송장
+```
+
+- `help`와 `version` 말고는 모든 명령을 실행 중인 Lumen에 넘겨요. Lumen이 꺼져 있으면 켜지 않고 종료 코드 3으로 끝나요(성공 0, 실행 오류 1, 쓰는 법 오류 2).
+- 쓰기는 새 노트, 노트 끝에 덧붙이기, 내 일정 더하기뿐이에요. 고쳐 쓰거나 지우는 명령은 없어요.
+- `--json`을 붙이면 표준 출력에 JSON 하나만 나와요.
+- 클립보드 검색은 기본으로 꺼져 있어요. 설정 › 명령줄에서 켜요. 클립보드 기록은 지나간 모든 복사라, 켜면 에이전트가 찾은 내용이 그 에이전트의 서버로 넘어가요.
+- 일정 명령은 Jira 이슈와 캘린더 일정의 제목을, `--json`이면 장소, 링크, 캘린더 이름이나 이슈 키까지 내보내요. 회사 일정이 섞여 있을 수 있어요.
+- Claude Code는 PATH에 있어도 이 명령을 몰라요. 지침 파일(`~/.claude/CLAUDE.md`)에 "노트, 일정, 클립보드는 `lumen` 명령으로 읽고 쓴다. 쓰는 법은 `lumen help`." 같은 한 줄을 적어 알려 주세요.
+- 앱을 다른 폴더로 옮기면 링크가 끊겨요. 설정 › 명령줄에서 **다시 만들기**를 눌러요.
+
+---
+
 ## 외부 의존성
 
 **필수: 없음.** macOS 표준 프레임워크만으로 동작합니다.
@@ -147,6 +176,7 @@ TEST_RUNNER_LUMEN_SNAPSHOT_DIR=/tmp/lumen-shots TEST_RUNNER_LUMEN_SNAPSHOT_DENSI
 - **클립보드 기록**: `clipboard_history.json`, 이미지는 `images/`
 - **번역 기록**: `translation_history.json`
 - **내 일정**: `local_events.json`
+- **명령줄 도구가 붙는 소켓**: `lumen.sock` (Lumen이 켤 때 만들고 정상 종료 때 지워요, 0600)
 - **일정 캐시 / 숨긴 앱 / 환율 캐시 / 리소스 이상 기록**: `schedule_cache/`, `hidden_apps.json`, `currency_rates.json`, `resource_anomalies.json`
 - **진단 로그**: `~/Library/Logs/Lumen/memory_trace.log`
 

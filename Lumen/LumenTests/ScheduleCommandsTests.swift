@@ -1,7 +1,7 @@
 import XCTest
 @testable import Lumen
 
-/// 일정 명령의 규칙(문서 7장): 답하기 전에 갱신을 기다리는지, 실패했거나 준비가 안 된 출처가 있으면 오류인지,
+/// 일정 명령의 규칙: 답하기 전에 갱신을 기다리는지, 실패했거나 준비가 안 된 출처가 있으면 오류인지,
 /// 90일 밖의 날짜가 오류인지. 가짜 출처를 넣은 `ScheduleStore`로 보고, `LocalPlugin.shared`의 저장은 부르지 않는다.
 @MainActor
 final class ScheduleCommandsTests: XCTestCase {

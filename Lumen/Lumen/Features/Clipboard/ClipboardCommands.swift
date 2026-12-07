@@ -40,7 +40,8 @@ enum ClipboardCommands {
         if let app = item.sourceApp { head += "  \(app)" }
         let (body, truncated) = content(item)
         var lines = head + "\n" + body
-        if !lines.hasSuffix("\n") { lines += "\n" }
+        // "\r\n"은 글자 하나라 hasSuffix("\n")로는 못 잡는다. 끝 글자가 줄바꿈인지로 본다.
+        if lines.last?.isNewline != true { lines += "\n" }
         if truncated { lines += "…(\(maxCharacters)자에서 잘랐어요)\n" }
         return lines
     }

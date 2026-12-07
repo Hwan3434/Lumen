@@ -57,6 +57,11 @@ final class ClipboardCommandsTests: XCTestCase {
         """, "글은 본문을, 파일은 경로를 한 줄에 하나씩. 이미지 항목은 빠진다")
     }
 
+    func testCRLFBodyGetsNoExtraBlankLine() throws {
+        let output = try ClipboardCommands.search([text("윈도 글\r\n"), text("윈도 둘째")], query: "윈도", isAllowed: true)
+        XCTAssertEqual(output.text, "2026-12-07 08:15  텍스트  Safari\n윈도 글\r\n\n2026-12-07 08:15  텍스트  Safari\n윈도 둘째\n")
+    }
+
     func testMatchesLikeTheClipboardPanel() throws {
         let late = text(String(repeating: "가", count: 300) + " 비밀")
         let output = try ClipboardCommands.search([text("Hello World"), late], query: "WORLD", isAllowed: true)
@@ -88,11 +93,11 @@ final class ClipboardCommandsTests: XCTestCase {
         let pdf = file(["/Users/me/송장.pdf"])
         let output = try ClipboardCommands.search([note, pdf], query: "송장", isAllowed: true)
 
-        let stamp: String = {
-            let f = ISO8601DateFormatter()
-            f.timeZone = .current
-            return f.string(from: date)
-        }()
+        // 08:15에 지금 시간대의 오프셋을 붙인 모양(`2026-12-07T08:15:00+09:00`). 구현과 다른 길로 만든다.
+        let seconds = TimeZone.current.secondsFromGMT(for: date)
+        let offset = seconds == 0 ? "Z"
+            : String(format: "%@%02d:%02d", seconds < 0 ? "-" : "+", abs(seconds) / 3600, abs(seconds) % 3600 / 60)
+        let stamp = "2026-12-07T08:15:00\(offset)"
         XCTAssertEqual(output.result, .object([
             "query": .string("송장"),
             "more": .bool(false),

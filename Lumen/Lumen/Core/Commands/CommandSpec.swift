@@ -25,6 +25,8 @@ nonisolated struct CommandSpec: Equatable, Sendable {
         var isOptional = false
         /// `2026-12-10` 모양만 받는다. "내일" 같은 말은 풀이가 틀리면 엉뚱한 날이 되므로 받지 않는다.
         var isDate = false
+        /// 값 없이 이름만 쓰는 켜기 옵션(`--check`). 주면 값이 `"true"`다.
+        var isFlag = false
     }
 
     /// `notes.list`처럼 낱말을 점으로 잇는다. 요청의 `command`다.
@@ -45,7 +47,7 @@ nonisolated struct CommandSpec: Equatable, Sendable {
             parts.append(argument.isOptional || argument.readsStdin ? "[\(argument.label)]" : "<\(argument.label)>")
         }
         for option in options {
-            let part = "--\(option.name) <\(option.label)>"
+            let part = option.isFlag ? "--\(option.name)" : "--\(option.name) <\(option.label)>"
             parts.append(option.isOptional ? "[\(part)]" : part)
         }
         return parts.joined(separator: " ")

@@ -89,7 +89,7 @@ Lumen이 어떻게 짜여 있는지 적는다. 왜 그렇게 정했는지는 [de
 - **CLI 쪽**(`CLI/`): 인자를 풀고(`CLIArguments`), 요청을 소켓으로 보내고, 답을 찍는다. 저장 파일도 UserDefaults도 건드리지 않는다. 소켓 경로를 받을 때 `LumenStorage`가 데이터 폴더가 없으면 만드는 것뿐이다. `help`와 `version`만 앱에 묻지 않고 답한다. 종료 코드는 성공 0, 실행 오류 1, 쓰는 법 오류 2, Lumen 꺼짐 3이다. 결과는 표준 출력, 오류와 안내는 표준 오류이고 `--json`이면 표준 출력에 JSON 하나만 나온다.
 - **명령 목록**(`Core/Commands/CommandCatalog`): 이름, 인자, 도움말만 있다. 순서가 `lumen help`의 순서다. 앱이 꺼져 있어도 CLI가 인자를 풀고 도움말을 보여야 해서 처리 코드와 떼어 두었다.
 - **요청과 답**(`CommandRequest`, `CommandResponse`): 각각 JSON 한 줄이고 요청 하나에 답 하나다. 요청은 1MB까지다. 키 이름은 MCP 같은 다른 입구도 기댈 모양이라 저장 형식처럼 다룬다.
-- **앱 쪽**(`Core/Commands/CommandSocketServer`): `LumenStorage`가 준 경로에서 듣는다. 받기와 읽기는 소켓 큐(`nonisolated`)에서 하고, 붙은 쪽의 사용자 id를 `getpeereid`로 한 번 더 본다. 명령 실행은 `FeatureRegistry.run`이 메인 액터에서 이름으로 기능의 `commands`를 찾아 부른다. 소켓 큐는 메인을 기다리지 않는다.
+- **앱 쪽**(`Core/Commands/CommandSocketServer`): `LumenStorage`가 준 경로에서 듣는다. 받기와 읽기는 소켓 큐(`nonisolated`)에서 하고, 붙은 쪽의 사용자 id를 `getpeereid`로 한 번 더 본다. 명령 실행은 `FeatureRegistry.run`이 메인 액터에서 이름으로 기능의 `commands`와 `appCommands`를 찾아 부른다. `appCommands`는 어느 기능에도 속하지 않는 명령이고, 지금은 `AppDelegate`가 넣는 `lumen update`(`Core/UpdateCommands`)뿐이다. 소켓 큐는 메인을 기다리지 않는다.
 - **소켓을 빼앗지 않는다**: 시작할 때 소켓 파일이 있으면 지우기 전에 붙어 본다. 붙으면 다른 Lumen이 듣는 것이라 파일을 건드리지 않고 포기한다. 붙지 못할 때만 비정상 종료가 남긴 파일로 보고 지운다.
 - **명령이 데이터를 만지는 길**: 화면과 같은 메모리를 쓴다. 노트는 `NotesViewModel`(패널과 같은 인스턴스, 같은 `NoteStore` 큐), 일정 읽기는 `ScheduleStore.shared`(답하기 전에 `refreshStale()`을 기다림), 내 일정 더하기는 `LocalPlugin.shared.add`, 클립보드는 `ClipboardStore.shared.history`를 읽기만 한다.
 - **설정**(설정 › 명령줄 탭): 클립보드 검색 스위치(`CommandSettings`, 키 `cli.clipboardSearch`, 기본 꺼짐)와 설치 버튼(`CommandLineLink`). 버튼은 `~/.local/bin/lumen`을 앱 실행 파일로 가리키는 심볼릭 링크를 만들고, 탭을 열 때마다 링크가 이 앱을 가리키는지 본다.

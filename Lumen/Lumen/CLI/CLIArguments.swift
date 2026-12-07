@@ -73,7 +73,10 @@ nonisolated enum CLIArguments {
                 throw UsageError(message: "모르는 옵션이에요: --\(name)")
             }
             let value: String
-            if let equals {
+            if option.isFlag {
+                guard equals == nil else { throw UsageError(message: "--\(name) 옵션은 값을 받지 않아요") }
+                value = "true"
+            } else if let equals {
                 value = String(body[body.index(after: equals)...])
             } else {
                 guard index < words.count else { throw UsageError(message: "--\(name) 뒤에 값을 넣어 주세요") }

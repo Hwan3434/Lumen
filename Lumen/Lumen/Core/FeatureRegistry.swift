@@ -24,9 +24,12 @@ final class FeatureRegistry {
         }
     }
 
-    /// 소켓으로 들어온 요청을 이름이 같은 기능 명령에 넘긴다.
+    /// 어느 기능에도 속하지 않는 명령(`lumen update`). `AppDelegate`가 넣는다.
+    var appCommands: [FeatureCommand] = []
+
+    /// 소켓으로 들어온 요청을 이름이 같은 명령에 넘긴다.
     func run(_ request: CommandRequest) async -> CommandResponse {
-        let command = enabledFeatures.lazy.flatMap(\.commands).first { $0.spec.name == request.command }
+        let command = (enabledFeatures.flatMap(\.commands) + appCommands).first { $0.spec.name == request.command }
         guard let command else {
             // CLI는 디스크의 새 실행 파일이고 앱은 업데이트 전부터 떠 있던 것일 수 있다.
             return .failure("켜져 있는 Lumen이 \(request.command) 명령을 몰라요. Lumen을 업데이트했다면 다시 켜 주세요")

@@ -68,5 +68,10 @@
 ## 앱 번들 정보를 읽을 때
 - `Bundle(url:)`은 만든 번들을 프로세스가 끝날 때까지 들고 있다. 앱 목록을 만들 때는 `Contents/Info.plist`를 `NSDictionary`로 읽는다(`AppIndexer.makeItem`). `Bundle(url:)`은 그 파일이 없는 앱에만 쓴다.
 
+## `lumen`의 버전이 `?`로 찍힌다
+- 증상: `~/.local/bin/lumen` 링크로 띄운 `lumen version`이 버전 대신 `?`를 찍었다.
+- 원인: 링크로 띄우면 `Bundle.main`이 링크가 있는 폴더(`~/.local/bin`)를 번들로 알아 Info.plist가 비어 있다.
+- 규칙: CLI 쪽은 `Bundle.main`의 Info.plist를 읽지 않고, 실행 파일 경로의 링크를 풀어 `Lumen.app`을 찾는다(`LumenCLI.appBundleURL`). 앱 쪽(설정의 설치 버튼)은 Finder로 뜬 진짜 앱이라 `Bundle.main.executableURL`을 그대로 쓴다.
+
 ## 디버그 빌드가 업데이트를 제안한다
 - `project.pbxproj`의 `MARKETING_VERSION`은 옛 값(1.0.75)이다. 릴리즈 스크립트가 명령줄로 버전을 덮으므로 배포에는 문제없지만, 로컬 디버그 빌드는 자기를 1.0.75로 알고 Sparkle이 업데이트를 띄울 수 있다. 디버그 빌드에서 그 창이 떠도 버그가 아니다.

@@ -21,8 +21,9 @@
 8. **아이콘**: Lucide에서 받아 `Assets.xcassets/Icons/lucide-<이름>.imageset`으로 넣는다. 이름이 틀리면 빌드는 되고 화면에서 빈칸이 된다.
 9. **저장**이 필요하면 `LumenStorage.Slot`에 case를 더하고 `read`/`write`를 쓴다. 설정 값은 UserDefaults에 `"timer.<이름>"` 키로 둔다([architecture.md](architecture.md#저장)).
 10. **설정 탭**이 필요하면 `Features/Settings/SettingsView.swift`의 `Tab`에 case를 더하고 `label`, `icon`, `generalTabs`, `tabContent` 네 곳을 채운다. 탭 본문은 `SettingsTabContent { SettingsSection … }`이고, 바로 저장되는 탭은 `.onAppear { action.hideActionBar() }`.
-11. **테스트**: 뷰 모델과 순수 함수를 `LumenTests/`에서 확인한다. 파일 경로는 임시 폴더를 주입한다. 테스트에서 `shared` 싱글턴이나 `UserDefaults.standard`에 쓰지 않는다.
-12. **README**: 기능 표와 핫키 표를 손으로 고친다. 스크린샷이 필요하면 `LumenTests/ReadmeScreenshotTests.swift`에 테스트를 더한다.
+11. **`lumen` 명령**이 필요하면 `Core/Commands/CommandCatalog.swift`에 이름, 인자, 도움말(`CommandSpec`)을 더하고 `all`에 넣는다. 처리 코드는 그 기능의 `commands`에 `FeatureCommand`로 둔다. 쓰기 명령은 「더하는」 것만 연다([decisions.md](decisions.md#명령줄-도구-lumen-2026-12-07)). 답을 만드는 부분은 순수 함수로 떼어 테스트한다(견본: `Features/Clipboard/ClipboardCommands.swift`).
+12. **테스트**: 뷰 모델과 순수 함수를 `LumenTests/`에서 확인한다. 파일 경로는 임시 폴더를 주입한다. 테스트에서 `shared` 싱글턴이나 `UserDefaults.standard`에 쓰지 않는다.
+13. **README**: 기능 표와 핫키 표를 손으로 고친다. 스크린샷이 필요하면 `LumenTests/ReadmeScreenshotTests.swift`에 테스트를 더한다.
 
 ## 2. 켜고 끄는 기능
 

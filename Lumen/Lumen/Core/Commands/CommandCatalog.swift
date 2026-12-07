@@ -3,7 +3,7 @@ import Foundation
 /// 앱에 넘기는 명령의 목록. 순서가 `lumen help`의 순서다.
 /// 처리 코드는 각 기능의 `commands`에 있고, 여기에는 이름과 도움말만 둔다. 앱이 꺼져 있어도 CLI가 도움말을 보이고 인자를 풀 수 있어야 해서다.
 nonisolated enum CommandCatalog {
-    static let all: [CommandSpec] = [notesList, notesRead, notesNew, notesAppend, scheduleToday, scheduleList, eventsAdd, clipboardSearch]
+    static let all: [CommandSpec] = [notesList, notesRead, notesNew, notesAppend, scheduleToday, scheduleList, eventsAdd, clipboardSearch, update]
 
     static let notesList = CommandSpec(
         name: "notes.list",
@@ -51,5 +51,11 @@ nonisolated enum CommandCatalog {
         arguments: [.init(name: "query", label: "검색어", takesRest: true)],
         summary: "클립보드 기록에서 글과 파일 항목을 찾아요. 글은 앞 200자, 파일은 이름으로 찾고 최근 것부터 20개까지 보여요. 설정 › 명령줄에서 켜야 돼요",
         example: "lumen clipboard search 송장 번호"
+    )
+    static let update = CommandSpec(
+        name: "update",
+        options: [.init(name: "check", label: "", isOptional: true, isFlag: true)],
+        summary: "메뉴의 「업데이트 확인」처럼 Sparkle 창을 띄워요. 설치는 그 창에서 해요. --check를 주면 창 없이 새 버전이 있는지만 알려 줘요",
+        example: "lumen update --check"
     )
 }

@@ -148,7 +148,7 @@ nonisolated enum LumenCLI {
     /// `lumen help`. 에이전트가 읽는 설명서라 명령마다 한 줄 설명과 예시를 싣는다.
     static func helpText(specs: [CommandSpec]) -> String {
         var lines = [
-            "lumen: Lumen의 노트, 일정, 클립보드를 터미널에서 읽고 써요.",
+            "lumen: Lumen의 노트, 일정, 클립보드를 터미널에서 읽고 쓰고, 업데이트를 확인해요.",
             "help와 version 말고는 Lumen이 켜져 있어야 해요.",
             "",
             "명령:",

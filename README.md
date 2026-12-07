@@ -98,7 +98,7 @@ Lumen은 **⌘Space**로 떠오르는 패널에서 앱 실행 · 계산 · 환�
 
 ## 💻 명령줄 도구 `lumen`
 
-터미널과 Claude Code 같은 AI 에이전트가 Lumen의 노트와 일정을 읽고 쓰고, 클립보드 기록을 찾는 명령이에요.
+터미널과 Claude Code 같은 AI 에이전트가 Lumen의 노트와 일정을 읽고 쓰고, 클립보드 기록을 찾고, 업데이트를 확인하는 명령이에요.
 
 1. `⌘,` → **명령줄** 탭에서 **설치**를 누르면 `~/.local/bin/lumen`이 앱을 가리키는 링크로 생겨요(관리자 암호 없음).
 2. 터미널에서 `lumen`을 못 찾으면 `~/.zshrc`에 `export PATH="$HOME/.local/bin:$PATH"`를 더해요.
@@ -113,10 +113,13 @@ lumen schedule today
 lumen schedule list --from 2026-12-07 --to 2026-12-13
 lumen events add 치과 예약 --on 2026-12-10
 lumen clipboard search 송장
+lumen update --check
+lumen update
 ```
 
 - `help`와 `version` 말고는 모든 명령을 실행 중인 Lumen에 넘겨요. Lumen이 꺼져 있으면 켜지 않고 종료 코드 3으로 끝나요(성공 0, 실행 오류 1, 쓰는 법 오류 2).
 - 쓰기는 새 노트, 노트 끝에 덧붙이기, 내 일정 더하기뿐이에요. 고쳐 쓰거나 지우는 명령은 없어요.
+- `lumen update --check`는 창 없이 새 버전이 있는지만 알려 줘요. `lumen update`는 메뉴의 「업데이트 확인」처럼 창을 띄우고, 설치는 그 창에서 해요.
 - `--json`을 붙이면 표준 출력에 JSON 하나만 나와요.
 - 클립보드 검색은 기본으로 꺼져 있어요. 설정 › 명령줄에서 켜요. 클립보드 기록은 지나간 모든 복사라, 켜면 에이전트가 찾은 내용이 그 에이전트의 서버로 넘어가요.
 - 일정 명령은 Jira 이슈와 캘린더 일정의 제목을, `--json`이면 장소, 링크, 캘린더 이름이나 이슈 키까지 내보내요. 회사 일정이 섞여 있을 수 있어요.

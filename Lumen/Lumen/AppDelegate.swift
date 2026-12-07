@@ -9,9 +9,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// 클램쉘 모드 복구(`restoreIfLeftOn`) 같은 시작 작업이 돌면 설치된 Lumen의 상태를 건드린다.
     private static let isRunningTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
 
+    /// `lumen update` 처리 코드이자 업데이터 대리자. Sparkle은 대리자를 약하게 잡으므로 여기서 붙잡아 둔다.
+    private static let updateCommands = UpdateCommands()
     let updaterController = SPUStandardUpdaterController(
         startingUpdater: !AppDelegate.isRunningTests,
-        updaterDelegate: nil,
+        updaterDelegate: AppDelegate.updateCommands,
         userDriverDelegate: nil
     )
     /// 명령줄 도구(`lumen`)의 요청을 받는 소켓. 다른 Lumen이 먼저 듣고 있으면 nil.
@@ -76,6 +78,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             LumenToast.show(text: "\(labels) 단축키를 등록하지 못했어요. 다른 앱과 겹치는지 확인해 주세요", duration: 5)
         }
 
+        Self.updateCommands.attach(updaterController.updater)
+        FeatureRegistry.shared.appCommands = Self.updateCommands.commands
         startCommandServer()
 
         // Search 입력에서 환율 변환에 쓰는 USD-기준 환율 캐시 — 24h마다 백그라운드 갱신.

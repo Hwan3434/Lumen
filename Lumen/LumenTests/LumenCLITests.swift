@@ -13,6 +13,7 @@ final class LumenCLITests: XCTestCase {
                                                     .init(name: "to", label: "날짜", isDate: true)],
                     summary: "기간", example: ""),
         CommandSpec(name: "clipboard.search", arguments: [.init(name: "query", label: "검색어", takesRest: true)], summary: "찾기", example: ""),
+        CommandSpec(name: "update", options: [.init(name: "check", label: "", isOptional: true, isFlag: true)], summary: "업데이트", example: ""),
     ]
 
     private func parse(_ words: [String], stdin: String? = nil) -> Result<CLIArguments.Action, CLIArguments.UsageError> {
@@ -80,6 +81,15 @@ final class LumenCLITests: XCTestCase {
         XCTAssertTrue(isUsageError(["schedule", "list", "--from", "2026-12-10"]), "빠진 옵션")
         XCTAssertTrue(isUsageError(["schedule", "list", "--from", "2026-12-10", "--to", "2026-12-11", "--x", "1"]), "모르는 옵션")
         XCTAssertTrue(isUsageError(["schedule", "list", "--from"]), "값 없는 옵션")
+    }
+
+    func testParsesFlagOptions() {
+        XCTAssertEqual(request(["update"])?.0, CommandRequest(command: "update", arguments: [:]))
+        XCTAssertEqual(request(["update", "--check"])?.0.arguments, ["check": "true"])
+        XCTAssertEqual(request(["update", "--check", "--json"])?.1, true)
+        XCTAssertTrue(isUsageError(["update", "--check=yes"]), "켜고 끄는 옵션은 값을 받지 않는다")
+        XCTAssertTrue(isUsageError(["update", "--check", "now"]), "뒤의 낱말을 값으로 삼키지 않고 남은 인자로 본다")
+        XCTAssertEqual(specs.last?.usage, "lumen update [--check]")
     }
 
     func testRejectsWrongUsage() {

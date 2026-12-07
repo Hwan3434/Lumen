@@ -26,7 +26,7 @@ final class StorageShapeTests: XCTestCase {
             "lumen.ui.density", "lumen.ui.appearance", "lumen.ui.glass.transparency",
             "memory_trace_enabled", "didPurgeRetiredFilesV1",
             "lidAwake.ownedByLumen", "lidAwake.batteryHours",
-            "schedule.showLunar", "schedule.dashboard", "Lumen.appUsageCounts",
+            "schedule.showLunar", "schedule.dashboard", "Lumen.appUsageCounts", "cli.clipboardSearch",
         ]
         for key in keys {
             XCTAssertTrue(text.contains("\"\(key)\""), "UserDefaults 키 \(key)가 소스에서 사라졌어요. 기존 키 이름은 바꾸지 마세요.")

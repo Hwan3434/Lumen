@@ -26,6 +26,16 @@ final class ClipboardFeature: BuiltInFeature {
         ]
     }
 
+    /// 화면과 같은 `ClipboardStore.shared.history`를 읽기만 한다. 설정 › 명령줄에서 켜야 답한다.
+    var commands: [FeatureCommand] {
+        [
+            FeatureCommand(spec: CommandCatalog.clipboardSearch) { arguments in
+                try ClipboardCommands.search(ClipboardStore.shared.history, query: arguments["query"] ?? "",
+                                             isAllowed: CommandSettings.allowsClipboardSearch())
+            },
+        ]
+    }
+
     func activate() {
         windowController.toggle()
     }

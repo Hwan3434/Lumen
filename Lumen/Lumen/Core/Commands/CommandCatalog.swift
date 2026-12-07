@@ -3,7 +3,7 @@ import Foundation
 /// 앱에 넘기는 명령의 목록. 순서가 `lumen help`의 순서다.
 /// 처리 코드는 각 기능의 `commands`에 있고, 여기에는 이름과 도움말만 둔다. 앱이 꺼져 있어도 CLI가 도움말을 보이고 인자를 풀 수 있어야 해서다.
 nonisolated enum CommandCatalog {
-    static let all: [CommandSpec] = [notesList, notesRead, notesNew, notesAppend, scheduleToday, scheduleList, eventsAdd]
+    static let all: [CommandSpec] = [notesList, notesRead, notesNew, notesAppend, scheduleToday, scheduleList, eventsAdd, clipboardSearch]
 
     static let notesList = CommandSpec(
         name: "notes.list",
@@ -45,5 +45,11 @@ nonisolated enum CommandCatalog {
         options: [.init(name: "on", label: "날짜", isDate: true), .init(name: "until", label: "날짜", isOptional: true, isDate: true)],
         summary: "내 일정에 하나 더해요. --until을 주면 그날까지 이어지는 일정이에요",
         example: "lumen events add 치과 예약 --on 2026-12-10"
+    )
+    static let clipboardSearch = CommandSpec(
+        name: "clipboard.search",
+        arguments: [.init(name: "query", label: "검색어", takesRest: true)],
+        summary: "클립보드 기록에서 글과 파일 항목을 찾아요. 글은 앞 200자, 파일은 이름으로 찾고 최근 것부터 20개까지 보여요. 설정 › 명령줄에서 켜야 돼요",
+        example: "lumen clipboard search 송장 번호"
     )
 }

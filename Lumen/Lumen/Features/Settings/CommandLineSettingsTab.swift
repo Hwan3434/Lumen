@@ -53,7 +53,8 @@ struct CommandLineSettingsTab: View {
         switch linkState {
         case .missing: "설치하지 않았어요"
         case .installed: "설치됨: \(displayPath(link))"
-        case .stale(let other): "다른 곳을 가리켜요: \(displayPath(URL(fileURLWithPath: other)))"
+        // 상대 경로 링크는 링크가 있는 폴더 기준으로 풀어 보인다(판정과 같은 기준).
+        case .stale(let other): "다른 곳을 가리켜요: \(displayPath(URL(fileURLWithPath: other, relativeTo: link.deletingLastPathComponent()).standardizedFileURL))"
         case .occupied: "\(displayPath(link))에 링크가 아닌 파일이 있어 건드리지 않아요"
         }
     }

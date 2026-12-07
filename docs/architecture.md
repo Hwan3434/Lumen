@@ -6,7 +6,7 @@ Lumen이 어떻게 짜여 있는지 적는다. 왜 그렇게 정했는지는 [de
 
 `Features/`는 `Search/`, `Services/`, `Core/`, `DesignSystem/`, `Helpers/`를 쓸 수 있다. 반대로 `Features/` 밖의 폴더는 `Features/` 안의 타입 이름을 부르지 않는다. 예외는 조립하는 곳 두 군데뿐이다. `AppDelegate.swift`(기능 목록)와 `LumenApp.swift`(`SettingsView`).
 
-`CLI/`는 명령줄 도구 쪽 코드다. `Core/Commands/`와 `Helpers/`의 상태 없는 타입만 쓰고 앱 상태(UserDefaults, `AppDelegate`, `shared`)를 부르지 않는다(`RepoRulesTests`가 본다). 다른 폴더는 `CLI/`를 부르지 않는다. 예외는 시작점(`LumenApp.swift`의 `LumenEntry`)뿐이다.
+`CLI/`는 명령줄 도구 쪽 코드다. `Core/Commands/`와 `Helpers/`의 상태 없는 타입, 소켓 경로를 받는 `LumenStorage.url(for:)`만 쓰고 앱 상태(UserDefaults, `AppDelegate`, `shared`)를 부르지 않는다(`RepoRulesTests`가 본다). 다른 폴더는 `CLI/`를 부르지 않는다. 예외는 시작점(`LumenApp.swift`의 `LumenEntry`)뿐이다.
 
 검색 패널이 특정 기능을 알아야 할 것 같으면 프로토콜에 선택 멤버를 더한다. 클램쉘 모드의 끄기 시간 줄이 그 예다(`ToggleableFeature.detailAccessory`).
 
@@ -73,7 +73,7 @@ Lumen이 어떻게 짜여 있는지 적는다. 왜 그렇게 정했는지는 [de
 | 노트 | `notes/<id>.md`와 `notes/.order.json`. 입출력은 `Features/Note/NoteStore.swift`의 직렬 큐 하나로만 한다 |
 | 클립보드 | `clipboard_history.json`(0600)과 `images/`의 PNG. 항목은 이미지 경로만 갖는다 |
 | 자격증명 | `secrets.dat`. `Core/SecretStore.swift`만 읽고 쓴다. 일정 플러그인은 `PluginSecrets`를 거친다 |
-| 명령 소켓 | `lumen.sock`(0600). 켤 때 만들고 끌 때 지운다 |
+| 명령 소켓 | `lumen.sock`(0600). 켤 때 만들고 정상 종료 때 지운다. 강제로 끝나 남은 파일은 다음 시작 때 붙어 보고 치운다 |
 | 진단 로그 | `~/Library/Logs/Lumen/memory_trace.log`(`MemoryTrace`, 리소스 모니터에서 켬) |
 | 설정 값 | `UserDefaults` |
 
@@ -86,7 +86,7 @@ Lumen이 어떻게 짜여 있는지 적는다. 왜 그렇게 정했는지는 [de
 터미널과 AI 에이전트가 노트와 일정을 읽고 쓰고 클립보드 기록을 찾는 명령이다. 앱 실행 파일이 CLI를 겸하고, 모든 명령을 실행 중인 Lumen에 유닉스 소켓으로 넘긴다. 왜 이렇게 정했는지는 [decisions.md](decisions.md#명령줄-도구-lumen-2026-12-07).
 
 - **시작점 가르기**(`CLI/LumenCLI.handles`): `lumen` 링크로 불리면 늘 CLI다. 앱 실행 파일 이름으로 불리면 첫 인자가 있고 `-`로 시작하지 않을 때 CLI다. macOS와 Xcode가 붙이는 인자(`-NSDocumentRevisionsDebugMode` 등)는 `-`로 시작하고 Finder, 로그인 항목, Sparkle은 인자 없이 띄우므로 앱으로 간다. 모르는 낱말도 CLI가 받아 쓰는 법 오류(2)로 끝낸다. 앱으로 보내면 터미널에서 두 번째 Lumen이 뜬다.
-- **CLI 쪽**(`CLI/`): 인자를 풀고(`CLIArguments`), 요청을 소켓으로 보내고, 답을 찍는다. 저장 파일도 UserDefaults도 건드리지 않는다. `help`와 `version`만 앱에 묻지 않고 답한다. 종료 코드는 성공 0, 실행 오류 1, 쓰는 법 오류 2, Lumen 꺼짐 3이다. 결과는 표준 출력, 오류와 안내는 표준 오류이고 `--json`이면 표준 출력에 JSON 하나만 나온다.
+- **CLI 쪽**(`CLI/`): 인자를 풀고(`CLIArguments`), 요청을 소켓으로 보내고, 답을 찍는다. 저장 파일도 UserDefaults도 건드리지 않는다. 소켓 경로를 받을 때 `LumenStorage`가 데이터 폴더가 없으면 만드는 것뿐이다. `help`와 `version`만 앱에 묻지 않고 답한다. 종료 코드는 성공 0, 실행 오류 1, 쓰는 법 오류 2, Lumen 꺼짐 3이다. 결과는 표준 출력, 오류와 안내는 표준 오류이고 `--json`이면 표준 출력에 JSON 하나만 나온다.
 - **명령 목록**(`Core/Commands/CommandCatalog`): 이름, 인자, 도움말만 있다. 순서가 `lumen help`의 순서다. 앱이 꺼져 있어도 CLI가 인자를 풀고 도움말을 보여야 해서 처리 코드와 떼어 두었다.
 - **요청과 답**(`CommandRequest`, `CommandResponse`): 각각 JSON 한 줄이고 요청 하나에 답 하나다. 요청은 1MB까지다. 키 이름은 MCP 같은 다른 입구도 기댈 모양이라 저장 형식처럼 다룬다.
 - **앱 쪽**(`Core/Commands/CommandSocketServer`): `LumenStorage`가 준 경로에서 듣는다. 받기와 읽기는 소켓 큐(`nonisolated`)에서 하고, 붙은 쪽의 사용자 id를 `getpeereid`로 한 번 더 본다. 명령 실행은 `FeatureRegistry.run`이 메인 액터에서 이름으로 기능의 `commands`를 찾아 부른다. 소켓 큐는 메인을 기다리지 않는다.

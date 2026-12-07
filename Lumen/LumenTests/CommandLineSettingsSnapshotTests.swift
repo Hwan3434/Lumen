@@ -3,7 +3,7 @@ import SwiftUI
 @testable import Lumen
 
 /// 설정 › 명령줄 탭을 그려 PNG로 남긴다. `TEST_RUNNER_LUMEN_SNAPSHOT_DIR`를 주면 그 폴더에, 아니면 임시 폴더에 쓴다.
-/// 링크는 임시 폴더에 두어 실제 `~/.local/bin`을 읽지도 쓰지도 않는다. 설치 전과 설치 뒤를 한 장씩 그린다.
+/// 링크는 임시 폴더에 두어 실제 `~/.local/bin`을 읽지도 쓰지도 않는다. 설치 전, 설치 뒤, 다른 곳을 가리킬 때, 링크가 아닌 파일일 때를 한 장씩 그린다.
 @MainActor
 final class CommandLineSettingsSnapshotTests: XCTestCase {
     func testRenderCommandLineTab() throws {
@@ -15,6 +15,14 @@ final class CommandLineSettingsSnapshotTests: XCTestCase {
         try render(link: link, target: target, name: "settings-command-line.png")
         try CommandLineLink.install(link, target: target)
         try render(link: link, target: target, name: "settings-command-line-installed.png")
+        // 앱을 옮긴 뒤: 링크가 옛 자리(상대 경로)를 가리킨다.
+        try FileManager.default.removeItem(at: link)
+        try FileManager.default.createSymbolicLink(atPath: link.path, withDestinationPath: "../../Old/Lumen.app/Contents/MacOS/Lumen")
+        try render(link: link, target: target, name: "settings-command-line-stale.png")
+        // 링크가 아닌 파일: 버튼 없이 알리기만 한다.
+        try FileManager.default.removeItem(at: link)
+        try Data("#!/bin/sh\n".utf8).write(to: link)
+        try render(link: link, target: target, name: "settings-command-line-occupied.png")
     }
 
     private func render(link: URL, target: URL, name: String) throws {

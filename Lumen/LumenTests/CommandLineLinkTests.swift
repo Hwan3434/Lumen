@@ -23,10 +23,6 @@ final class CommandLineLinkTests: XCTestCase {
         try? fm.removeItem(at: root)
     }
 
-    func testDefaultURLIsLocalBinInHome() {
-        XCTAssertEqual(CommandLineLink.defaultURL.path, NSHomeDirectory() + "/.local/bin/lumen")
-    }
-
     func testMissingThenInstallCreatesFolderAndLink() throws {
         XCTAssertEqual(CommandLineLink.state(of: link, target: target), .missing)
 

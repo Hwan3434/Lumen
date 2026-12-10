@@ -34,7 +34,16 @@ struct SettingsView: View {
         }
     }
 
-    static let generalTabs: [Tab] = [.ui, .hiddenApps, .power, .commandLine]
+    /// 전원 탭은 클램쉘 모드 전용이라 덮개가 없는 Mac에서는 뺀다.
+    /// 다만 예전에 설치한 sudoers 규칙이 남아 있으면 지울 수 있도록 보인다.
+    static var generalTabs: [Tab] {
+        generalTabs(showsPower: SleepPolicyService.hasLid()
+            || FileManager.default.fileExists(atPath: SleepPolicyService.sudoersPath))
+    }
+
+    static func generalTabs(showsPower: Bool) -> [Tab] {
+        showsPower ? [.ui, .hiddenApps, .power, .commandLine] : [.ui, .hiddenApps, .commandLine]
+    }
     static var scheduleTabs: [Tab] {
         [.dashboard] + SchedulePlugins.all.filter(\.hasSettingsTab).map { .plugin($0.id) }
     }

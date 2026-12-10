@@ -52,6 +52,14 @@ final class LidAwakeFeature: ToggleableFeature {
 
     private init() {}
 
+    /// 덮개가 없는 Mac에서는 검색, 메뉴바, 시작 작업 어디에도 등록하지 않는다.
+    /// 예전에 Lumen이 켜 둔 채 남아 있으면 `restoreIfLeftOn`이 끌 수 있도록 그때만 등록한다.
+    var isEnabled: Bool { Self.isAvailable(hasLid: SleepPolicyService.hasLid(), isOwned: isOwned) }
+
+    static func isAvailable(hasLid: Bool, isOwned: Bool) -> Bool {
+        hasLid || isOwned
+    }
+
     let name = "클램쉘 모드"
 
     var isOn: Bool { isActive || isOwned }

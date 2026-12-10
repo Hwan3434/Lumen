@@ -39,4 +39,18 @@ final class SleepPolicyServiceTests: XCTestCase {
             XCTAssertNil(SleepPolicyService.sudoersRule(for: name), "\"\(name)\"은 거부해야 한다")
         }
     }
+
+    /// 덮개가 없는 Mac에서는 숨긴다. 다만 예전에 켜 둔 채 남았으면 다음 실행에서 끌 수 있게 등록한다.
+    func testFeatureIsRegisteredOnlyWithLidOrWhenLeftOn() {
+        XCTAssertTrue(LidAwakeFeature.isAvailable(hasLid: true, isOwned: false))
+        XCTAssertTrue(LidAwakeFeature.isAvailable(hasLid: true, isOwned: true))
+        XCTAssertTrue(LidAwakeFeature.isAvailable(hasLid: false, isOwned: true))
+        XCTAssertFalse(LidAwakeFeature.isAvailable(hasLid: false, isOwned: false))
+    }
+
+    /// 전원 탭은 클램쉘 모드 전용이라, 보일 이유가 없으면 사이드바에서 뺀다.
+    func testPowerTabIsListedOnlyWhenShown() {
+        XCTAssertEqual(SettingsView.generalTabs(showsPower: true), [.ui, .hiddenApps, .power, .commandLine])
+        XCTAssertEqual(SettingsView.generalTabs(showsPower: false), [.ui, .hiddenApps, .commandLine])
+    }
 }

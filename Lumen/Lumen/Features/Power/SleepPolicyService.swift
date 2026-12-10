@@ -59,6 +59,11 @@ nonisolated enum SleepPolicyService {
             && run(sudoPath, ["-n", "-l", pmsetPath, "sleepnow"])?.status == 0
     }
 
+    /// 덮개가 있는 Mac인지. 덮개가 없는 Mac(mini, Studio, iMac)에는 `AppleClamshellState` 속성이 없다.
+    static func hasLid() -> Bool {
+        rootDomainBool("AppleClamshellState") != nil
+    }
+
     /// 덮개가 닫혀 있는지 (`IOPMrootDomain`의 `AppleClamshellState`). 덮개가 없는 Mac이면 false.
     static func isLidClosed() -> Bool {
         rootDomainBool("AppleClamshellState") ?? false

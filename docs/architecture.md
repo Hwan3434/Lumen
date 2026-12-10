@@ -118,3 +118,5 @@ Lumen이 어떻게 짜여 있는지 적는다. 왜 그렇게 정했는지는 [de
 ## 클램쉘 모드
 
 `Features/Power/`에 카페인과 함께 있다. 코드 이름은 LidAwake다. 설치(sudoers 규칙), 소유 표시, 크래시 뒤 복구, 자동 끄기의 이유는 `SleepPolicyService.swift`와 `LidAwakeFeature.swift` 맨 위 주석에 있다. 바꾸기 전에 그 주석과 [pitfalls.md](pitfalls.md)의 클램쉘 항목을 읽는다.
+
+덮개가 없는 Mac(`IOPMrootDomain`에 `AppleClamshellState`가 없음)에서는 등록하지 않고(`isEnabled`) 설정의 전원 탭도 뺀다. 예외로 Lumen이 켜 둔 표시가 남아 있으면 복구하도록 등록하고, sudoers 규칙 파일이 남아 있으면 지울 수 있게 전원 탭을 보인다.

@@ -39,6 +39,7 @@ final class ReadmeScreenshotTests: XCTestCase {
             vm.inputText = original
             vm.handleTranslationResult(original: original, translated: translated)
         }
+        vm.pronunciation = "땡스 포 더 퀵 리뷰. 아일 업데이트 더 닥스 투데이."
         try render(TranslatorView(viewModel: vm), size: Constants.translatorWindowSize, named: "Translator.png")
     }
 

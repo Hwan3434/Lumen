@@ -95,17 +95,40 @@ struct TranslatorView: View {
             LumenBanner(tone: .danger, title: "번역하지 못했어요", message: error)
         } else if !viewModel.translatedText.isEmpty {
             ScrollView {
-                Text(viewModel.translatedText)
-                    .lumenText(.bodyLarge)
-                    .foregroundStyle(P.ink)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                VStack(alignment: .leading, spacing: LumenTokens.Space.stack) {
+                    Text(viewModel.translatedText)
+                        .lumenText(.bodyLarge)
+                        .foregroundStyle(P.ink)
+                        .textSelection(.enabled)
+                    pronunciationBlock
+                }
+                .frame(maxWidth: .infinity, alignment: .topLeading)
             }
             .scrollIndicators(.hidden)
         } else {
             Text(viewModel.inputText.isEmpty ? "번역 결과가 여기에 보여요" : "⏎를 누르면 번역해요")
                 .lumenText(.bodyLarge)
                 .foregroundStyle(P.inkFaint)
+        }
+    }
+
+    /// 한국어가 아닌 쪽 글(외국어 원문, 또는 한국어를 옮긴 영어)의 한글 발음.
+    @ViewBuilder
+    private var pronunciationBlock: some View {
+        if !viewModel.pronunciation.isEmpty || viewModel.isPronouncing || viewModel.pronunciationFailed {
+            VStack(alignment: .leading, spacing: LumenTokens.Space.inline) {
+                LumenSectionLabel(text: "발음")
+                if !viewModel.pronunciation.isEmpty {
+                    Text(viewModel.pronunciation)
+                        .lumenText(.body)
+                        .foregroundStyle(P.inkMuted)
+                        .textSelection(.enabled)
+                } else {
+                    Text(viewModel.pronunciationFailed ? "발음을 받지 못했어요" : "발음을 받는 중이에요")
+                        .lumenText(.caption)
+                        .foregroundStyle(P.inkFaint)
+                }
+            }
         }
     }
 

@@ -37,7 +37,8 @@ final class TranslationPersistenceTests: XCTestCase {
     }
 
     /// 바꾸기 전 코드가 남긴 파일 모양 그대로 써 두고 읽는다 — 기존 기록이 사라지면 안 된다.
-    /// 발음 칸은 지금은 읽지 않지만, 그 키가 들어 있는 예전 파일도 읽혀야 한다.
+    /// 옛 발음 칸(`pronunciation`, 로마자)은 지금 발음(`koreanPronunciation`, 한글)과 뜻이 달라 읽지 않지만,
+    /// 그 키가 들어 있는 예전 파일도 읽혀야 한다.
     func testReadsFileWrittenInPreviousFormat() throws {
         struct Legacy: Codable {
             let id: String
@@ -55,5 +56,22 @@ final class TranslationPersistenceTests: XCTestCase {
         let vm = TranslatorViewModel(savePath: file)
         XCTAssertEqual(vm.history.first?.id, id)
         XCTAssertEqual(vm.history.first?.translated, "사과")
+        XCTAssertNil(vm.history.first?.koreanPronunciation)
+    }
+
+    /// 발음 기능 전의 기록(발음 키 없음)과 발음이 붙은 기록이 섞인 파일을 읽고 다시 쓴다.
+    func testPronunciationSurvivesReloadAndOldItemsStayEmpty() throws {
+        let json = """
+        [{"id":"9A1C5E2B-0000-4000-8000-000000000003","original":"hello","translated":"안녕","date":700000000,"koreanPronunciation":"헬로"},
+         {"id":"9A1C5E2B-0000-4000-8000-000000000004","original":"bye","translated":"잘 가","date":700000000}]
+        """
+        try Data(json.utf8).write(to: file)
+
+        let vm = TranslatorViewModel(savePath: file)
+        XCTAssertEqual(vm.history.map(\.koreanPronunciation), ["헬로", nil])
+        vm.handleTranslationResult(original: "새 글", translated: "new")
+
+        let reloaded = TranslatorViewModel(savePath: file)
+        XCTAssertEqual(reloaded.history.map(\.koreanPronunciation), [nil, "헬로", nil])
     }
 }

@@ -94,6 +94,12 @@ final class TranslatorViewModelTests: XCTestCase {
         XCTAssertNotEqual(vm.history.first?.original, "늦은 글")
     }
 
+    /// `claude -p`가 끼워 넣는 안내문과 갈리도록, 보낸 글은 줄을 바꿔 태그로 감싼다.
+    /// 글의 줄바꿈과 앞뒤 모양은 그대로 둔다.
+    func testInputIsWrappedInTag() {
+        XCTAssertEqual(TranslatorViewModel.tagged("- 첫 줄\n둘째 줄"), "<lumen-text>\n- 첫 줄\n둘째 줄\n</lumen-text>")
+    }
+
     // MARK: - 발음 (가짜 요청)
 
     private func makeVM(_ request: @escaping TranslationRequest,

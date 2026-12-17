@@ -91,6 +91,7 @@ final class ClaudeCLIServiceTests: XCTestCase {
         }
         XCTAssertFalse(pieces.isEmpty)
         XCTAssertTrue(pieces.joined().localizedCaseInsensitiveContains("hello"), pieces.joined())
+        XCTAssertFalse(pieces.joined().contains(TranslatorViewModel.inputTag), "감싼 태그는 출력하지 않아야 한다")
         let status = await ClaudeCLIService.status()
         guard case .loggedIn = status else { return XCTFail("로그인 상태로 읽어야 한다: \(status)") }
     }

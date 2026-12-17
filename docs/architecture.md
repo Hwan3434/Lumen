@@ -41,7 +41,7 @@ Lumen이 어떻게 짜여 있는지 적는다. 왜 그렇게 정했는지는 [de
 
 창을 여는 대신 켜고 끄는 기능(카페인, 클램쉘 모드)은 `ToggleableFeature`다. `@Observable`이어야 검색 상세 칸의 스위치가 상태를 따라간다.
 
-`isEnabled`는 프로토콜에 있지만 지금은 모든 기능이 true다.
+`isEnabled`가 false인 기능은 등록하지 않는다(검색, 메뉴바, 단축키, `setup()` 모두 빠진다). 지금은 클램쉘 모드만 덮개가 없는 Mac에서 false다.
 
 ## 패널 (`PanelWindowController`, `KeyablePanel`)
 

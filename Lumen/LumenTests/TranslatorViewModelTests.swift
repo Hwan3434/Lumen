@@ -94,6 +94,98 @@ final class TranslatorViewModelTests: XCTestCase {
         XCTAssertNotEqual(vm.history.first?.original, "늦은 글")
     }
 
+    // MARK: - 발음 (가짜 요청)
+
+    private func makeVM(_ request: @escaping TranslationRequest,
+                        pronounce: @escaping PronunciationRequest) -> TranslatorViewModel {
+        TranslatorViewModel(savePath: file, request: request, pronounce: pronounce)
+    }
+
+    private func finish(_ vm: TranslatorViewModel) async {
+        await vm.translationTask?.value
+        await vm.pronunciationTask?.value
+    }
+
+    /// 외국어 원문이면 원문의 발음을 받는다. 번역보다 발음이 늦게 끝나도 기록에 붙는다.
+    func testForeignInputPronouncesOriginalAndAttachesToHistory() async {
+        var pronounced: String?
+        let (late, lateDone) = AsyncThrowingStream<String, Error>.makeStream()
+        let vm = makeVM({ _, _ in Self.stream(["역은 어디예요?"]) },
+                        pronounce: { text in pronounced = text; return late })
+        vm.inputText = "Where is the station?"
+        vm.translate()
+        await vm.translationTask?.value
+        XCTAssertTrue(vm.isPronouncing)
+        XCTAssertNil(vm.history.first?.koreanPronunciation)
+
+        lateDone.yield("웨어 이즈 ")
+        lateDone.yield("더 스테이션?")
+        lateDone.finish()
+        await vm.pronunciationTask?.value
+        XCTAssertEqual(pronounced, "Where is the station?")
+        XCTAssertEqual(vm.pronunciation, "웨어 이즈 더 스테이션?")
+        XCTAssertFalse(vm.isPronouncing)
+        XCTAssertEqual(vm.history.first?.koreanPronunciation, "웨어 이즈 더 스테이션?")
+        XCTAssertEqual(TranslatorViewModel(savePath: file).history.first?.koreanPronunciation, "웨어 이즈 더 스테이션?")
+    }
+
+    /// 발음이 번역보다 먼저 끝나면 번역이 기록에 들어갈 때 함께 넣는다.
+    func testPronunciationFinishedBeforeTranslationIsKept() async {
+        let (slow, slowDone) = AsyncThrowingStream<String, Error>.makeStream()
+        let vm = makeVM({ _, _ in slow }, pronounce: { _ in Self.stream(["봉주르"]) })
+        vm.inputText = "Bonjour tout le monde, comment allez-vous?"
+        vm.translate()
+        await vm.pronunciationTask?.value
+        XCTAssertEqual(vm.pronunciation, "봉주르")
+
+        slowDone.yield("안녕하세요")
+        slowDone.finish()
+        await vm.translationTask?.value
+        XCTAssertEqual(vm.history.first?.koreanPronunciation, "봉주르")
+    }
+
+    /// 한국어 원문이면 번역이 끝난 뒤 영어 번역문의 발음을 받는다.
+    func testKoreanInputPronouncesTranslation() async {
+        var pronounced: String?
+        let vm = makeVM({ _, _ in Self.stream(["The meeting is at three.\n"]) },
+                        pronounce: { text in pronounced = text; return Self.stream(["더 미팅 이즈 앳 쓰리."]) })
+        vm.inputText = "회의는 세 시에 시작해요"
+        vm.translate()
+        await finish(vm)
+        XCTAssertEqual(pronounced, "The meeting is at three.")
+        XCTAssertEqual(vm.history.first?.koreanPronunciation, "더 미팅 이즈 앳 쓰리.")
+    }
+
+    /// 발음만 실패하면 번역과 기록은 그대로 두고 발음 칸에만 알린다.
+    func testPronunciationFailureKeepsTranslation() async {
+        let vm = makeVM({ _, _ in Self.stream(["좋은 아침"]) },
+                        pronounce: { _ in Self.stream([], error: ClaudeCLIService.CLIError.notLoggedIn) })
+        vm.inputText = "Good morning to everyone here"
+        vm.translate()
+        await finish(vm)
+        XCTAssertTrue(vm.pronunciationFailed)
+        XCTAssertNil(vm.errorMessage)
+        XCTAssertEqual(vm.translatedText, "좋은 아침")
+        XCTAssertNil(vm.history.first?.koreanPronunciation)
+    }
+
+    /// 발음을 기다리는 사이 다른 기록을 골랐으면 그 기록의 발음이 보이고, 늦게 온 발음은 버린다.
+    func testLatePronunciationDoesNotOverwriteSelectedHistory() async {
+        let (late, lateDone) = AsyncThrowingStream<String, Error>.makeStream()
+        let vm = makeVM({ _, _ in Self.stream(["안녕"]) }, pronounce: { _ in late })
+        vm.inputText = "Hello there, how are you doing?"
+        vm.translate()
+        await vm.translationTask?.value
+        vm.selectHistory(at: 1)
+        lateDone.yield("헬로")
+        lateDone.finish()
+        await vm.pronunciationTask?.value
+        XCTAssertEqual(vm.pronunciation, "")
+        XCTAssertFalse(vm.isPronouncing)
+        XCTAssertEqual(vm.translatedText, "first")
+        XCTAssertNil(vm.history.first?.koreanPronunciation)
+    }
+
     /// 번역에 실패한 뒤 기록을 고르면 오류 띠가 아니라 그 기록이 보인다.
     func testSelectingHistoryClearsErrorAndLoading() {
         vm.errorMessage = "실패"

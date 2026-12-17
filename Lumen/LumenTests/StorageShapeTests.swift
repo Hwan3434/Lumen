@@ -83,6 +83,7 @@ final class StorageShapeTests: XCTestCase {
             ]),
             ("Features/Translator/TranslatorViewModel.swift", [
                 "let id: String", "let original: String", "let translated: String", "let date: Date",
+                "let koreanPronunciation: String?",
             ]),
         ]
         for (path, fields) in expected {

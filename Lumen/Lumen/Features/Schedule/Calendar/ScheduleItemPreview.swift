@@ -51,16 +51,13 @@ enum ScheduleItemFormat {
             return "\(day.string(from: item.start)) \(time.string(from: item.start)) – \(day.string(from: end)) \(time.string(from: end))"
         }
 
+        if let end = item.end, !cal.isDate(item.start, inSameDayAs: end) {
+            return "\(day.string(from: item.start)) – \(day.string(from: end))"
+        }
         switch item.kind {
         case .task:
-            if let end = item.end, !cal.isDate(item.start, inSameDayAs: end) {
-                return "\(day.string(from: item.start)) – \(day.string(from: end))"
-            }
             return "마감 \(day.string(from: item.start))"
         case .event, .span:
-            if let end = item.end, !cal.isDate(item.start, inSameDayAs: end) {
-                return "\(day.string(from: item.start)) – \(day.string(from: end))"
-            }
             return "\(day.string(from: item.start)) · 종일"
         }
     }

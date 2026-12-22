@@ -92,7 +92,7 @@ struct MonthWeekRow: View {
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: LumenTokens.Space.s1) {
                 if isFirstOfMonth {
-                    Text(monthDayLabel(day))
+                    Text(LumenDateFormat.monthDayKo.string(from: day))
                         .lumenText(.caption, weight: .semibold)
                         .monospacedDigit()
                         .foregroundStyle(CalendarDateUtils.dayNumberColor(isToday: isToday, day: day))
@@ -130,9 +130,5 @@ struct MonthWeekRow: View {
             newItemDate = day
         }
         .newItemPopover(day: day, selection: $newItemDate, arrowEdge: .top)
-    }
-
-    private func monthDayLabel(_ day: Date) -> String {
-        LumenDateFormat.monthDayKo.string(from: day)
     }
 }

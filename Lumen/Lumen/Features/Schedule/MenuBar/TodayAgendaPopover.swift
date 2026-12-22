@@ -8,22 +8,23 @@ struct TodayAgendaPopover: View {
 
     var body: some View {
         let items = store.items(on: store.now)
-        let groups = grouped(items: items)
+        let timed = CalendarItemSort.ordered(items.filter(\.hasTimeOfDay))
+        let allDay = CalendarItemSort.ordered(items.filter { !$0.hasTimeOfDay })
         return VStack(alignment: .leading, spacing: 0) {
             header(count: items.count)
 
-            if groups.allDay.isEmpty && groups.timed.isEmpty {
+            if allDay.isEmpty && timed.isEmpty {
                 Spacer()
                 empty
                 Spacer()
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: LumenTokens.Space.group) {
-                        if !groups.timed.isEmpty {
-                            section(title: "시간 일정", items: groups.timed)
+                        if !timed.isEmpty {
+                            section(title: "시간 일정", items: timed)
                         }
-                        if !groups.allDay.isEmpty {
-                            section(title: "종일 · 마감", items: groups.allDay)
+                        if !allDay.isEmpty {
+                            section(title: "종일 · 마감", items: allDay)
                         }
                     }
                     .padding(.horizontal, LumenTokens.Space.s4)
@@ -70,17 +71,6 @@ struct TodayAgendaPopover: View {
                 }
             }
         }
-    }
-
-    private struct Groups {
-        let allDay: [ScheduleItem]
-        let timed: [ScheduleItem]
-    }
-
-    private func grouped(items: [ScheduleItem]) -> Groups {
-        let timed = CalendarItemSort.ordered(items.filter(\.hasTimeOfDay))
-        let allDay = CalendarItemSort.ordered(items.filter { !$0.hasTimeOfDay })
-        return Groups(allDay: allDay, timed: timed)
     }
 
     private static var headerLabel: String {

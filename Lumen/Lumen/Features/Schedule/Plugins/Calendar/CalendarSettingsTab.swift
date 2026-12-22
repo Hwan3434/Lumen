@@ -71,6 +71,7 @@ struct CalendarSettingsTab: View {
                 Text("캘린더 \(plugin.calendars.count)개를 읽을 수 있어요.")
                     .lumenText(.label, weight: .regular)
                     .foregroundStyle(P.inkMuted)
+                Spacer(minLength: 0)
             case .notDetermined:
                 LumenBadge(text: "아직 요청하지 않았어요", tone: .category)
                 Spacer(minLength: 0)
@@ -91,7 +92,6 @@ struct CalendarSettingsTab: View {
                 }
                 .buttonStyle(LumenButtonStyle(variant: .secondary, size: .small))
             }
-            if plugin.authorizationStatus == .fullAccess { Spacer(minLength: 0) }
         }
         .padding(LumenTokens.Space.pad)
         .frame(maxWidth: .infinity, alignment: .leading)

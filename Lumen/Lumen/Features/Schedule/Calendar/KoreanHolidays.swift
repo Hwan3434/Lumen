@@ -41,9 +41,7 @@ enum KoreanHolidays {
             (12, 25, "크리스마스"),
         ]
         for e in entries {
-            if let d = makeDate(year: year, month: e.month, day: e.day) {
-                dict[d] = e.name
-            }
+            put(year, e.month, e.day, e.name, &dict)
         }
     }
 

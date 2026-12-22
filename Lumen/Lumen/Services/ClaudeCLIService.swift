@@ -13,8 +13,11 @@ import Foundation
 /// 백그라운드에서 파이프를 읽으므로 상태 없는 `nonisolated` 타입이다.
 nonisolated enum ClaudeCLIService {
 
-    /// 번역에 쓰는 모델. 별칭이라 새 Haiku가 나오면 CLI가 그 모델로 바꿔 부른다(주인이 정함).
-    static let translationModel = "haiku"
+    /// 번역에 쓰는 모델. 별칭이라 새 Sonnet이 나오면 CLI가 그 모델로 바꿔 부른다(주인이 정함).
+    /// Haiku는 짧은 구절을 자주 번역하지 않고 원문 그대로 돌려줘서 바꿨다(docs/decisions.md 번역).
+    static let translationModel = "sonnet"
+    /// 한글 발음에 쓰는 모델. 발음은 Haiku로도 잘 나와 빠르고 가벼운 쪽을 쓴다.
+    static let pronunciationModel = "haiku"
 
     enum Status: Equatable {
         case notInstalled

@@ -85,14 +85,13 @@ final class ClipboardStore {
             return
         }
 
-        let text = pb.string(forType: .string)
-        if text == nil || text?.isEmpty == true, let image = NSImage(pasteboard: pb) {
-            addImage(image, from: pb, sourceApp: appName, sourceAppBundleID: appBundleID)
+        if let text = pb.string(forType: .string), !text.isEmpty {
+            addItem(ClipboardItem(date: Date(), text: text, fileURLs: nil, sourceApp: appName, sourceAppBundleID: appBundleID))
             return
         }
 
-        if let text = text, !text.isEmpty {
-            addItem(ClipboardItem(date: Date(), text: text, fileURLs: nil, sourceApp: appName, sourceAppBundleID: appBundleID))
+        if let image = NSImage(pasteboard: pb) {
+            addImage(image, from: pb, sourceApp: appName, sourceAppBundleID: appBundleID)
         }
     }
 
@@ -120,20 +119,13 @@ final class ClipboardStore {
     /// 단건 삭제. 첨부된 이미지 파일도 함께 정리.
     func delete(id: UUID) {
         guard let idx = history.firstIndex(where: { $0.id == id }) else { return }
-        let removed = history.remove(at: idx)
-        if let path = removed.imagePath {
-            try? FileManager.default.removeItem(atPath: path)
-        }
+        removeImageFile(of: history.remove(at: idx))
         scheduleSave()
     }
 
     /// 전체 삭제. 이미지 디렉터리도 통째로 비운다.
     func deleteAll() {
-        for item in history {
-            if let path = item.imagePath {
-                try? FileManager.default.removeItem(atPath: path)
-            }
-        }
+        history.forEach(removeImageFile(of:))
         history.removeAll()
         scheduleSave()
     }
@@ -145,13 +137,15 @@ final class ClipboardStore {
 
         // 초과분 이미지 삭제
         while history.count > maxItems {
-            let removed = history.removeLast()
-            if let path = removed.imagePath {
-                try? FileManager.default.removeItem(atPath: path)
-            }
+            removeImageFile(of: history.removeLast())
         }
 
         scheduleSave()
+    }
+
+    private func removeImageFile(of item: ClipboardItem) {
+        guard let path = item.imagePath else { return }
+        try? FileManager.default.removeItem(atPath: path)
     }
 
     // MARK: - 이미지 저장

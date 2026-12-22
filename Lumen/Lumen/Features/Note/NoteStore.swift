@@ -51,16 +51,9 @@ final class NoteStore {
             byID[id] = NoteItem(id: id, text: text)
         }
         let savedOrder = LumenStorage.read([String].self, from: orderFileURL) ?? []
-        var ordered: [NoteItem] = []
-        var seen = Set<String>()
-        for id in savedOrder {
-            if let n = byID[id] { ordered.append(n); seen.insert(id) }
-        }
-        let leftovers = byID.keys.filter { !seen.contains($0) }.sorted()
-        for id in leftovers {
-            if let n = byID[id] { ordered.append(n) }
-        }
-        return ordered
+        let listed = Set(savedOrder)
+        let leftovers = byID.keys.filter { !listed.contains($0) }.sorted()
+        return (savedOrder + leftovers).compactMap { byID[$0] }
     }
 
     // MARK: - 쓰기

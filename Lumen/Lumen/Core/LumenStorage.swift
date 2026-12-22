@@ -122,9 +122,7 @@ nonisolated enum LumenStorage {
         let defaults = UserDefaults.standard
         guard !defaults.bool(forKey: didPurgeKey) else { return }
         for name in retiredFiles {
-            let target = baseURL.appendingPathComponent(name)
-            guard FileManager.default.fileExists(atPath: target.path) else { continue }
-            try? FileManager.default.removeItem(at: target)
+            try? FileManager.default.removeItem(at: baseURL.appendingPathComponent(name))
         }
         defaults.set(true, forKey: didPurgeKey)
     }

@@ -83,11 +83,8 @@ nonisolated enum SecretStore {
                                                 IOServiceMatching("IOPlatformExpertDevice"))
         guard entry != 0 else { return nil }
         defer { IOObjectRelease(entry) }
-        guard let cf = IORegistryEntryCreateCFProperty(entry,
-                                                       "IOPlatformUUID" as CFString,
-                                                       kCFAllocatorDefault, 0)?
-                .takeRetainedValue() as? String else { return nil }
-        return cf
+        return IORegistryEntryCreateCFProperty(entry, "IOPlatformUUID" as CFString, kCFAllocatorDefault, 0)?
+            .takeRetainedValue() as? String
     }
 
     private static func xor(_ data: Data, with key: [UInt8]) -> Data {

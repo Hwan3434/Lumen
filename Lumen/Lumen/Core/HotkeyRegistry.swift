@@ -123,10 +123,8 @@ final class HotkeyRegistry {
     }
 
     func stop() {
-        for ref in hotkeyRefs {
-            if let ref = ref {
-                UnregisterEventHotKey(ref)
-            }
+        for case let ref? in hotkeyRefs {
+            UnregisterEventHotKey(ref)
         }
         hotkeyRefs.removeAll()
         if let handler = eventHandlerRef {

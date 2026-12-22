@@ -49,7 +49,7 @@ struct SettingsView: View {
     }
 
     @State private var selection: Tab = .dashboard
-    // 각 탭이 ActionBar(저장 / 초기화 / 저장됨)에 자기 액션을 주입한다.
+    // 저장 버튼이 있는 탭만 ActionBar(저장 / 초기화 / 저장됨)에 자기 액션을 주입한다.
     @State private var actionVM = SettingsActionViewModel()
 
     var body: some View {
@@ -93,6 +93,9 @@ struct SettingsView: View {
 
             ForEach(tabs, id: \.self) { tab in
                 SidebarRow(tab: tab, isSelected: tab == selection) {
+                    // 다른 탭으로 옮길 때 ActionBar를 숨긴다. 저장 버튼이 필요한 탭은 나타날 때 다시 켠다.
+                    // 새 탭의 onAppear보다 먼저 돌아야 해서 onChange가 아니라 여기서 한다.
+                    if tab != selection { actionVM.hideActionBar() }
                     selection = tab
                 }
                 .padding(.horizontal, LumenTokens.Space.inline)
@@ -112,11 +115,11 @@ struct SettingsView: View {
     @ViewBuilder
     private var tabContent: some View {
         switch selection {
-        case .ui:         UISettingsTab(action: actionVM)
-        case .hiddenApps: HiddenAppsSettingsTab(action: actionVM)
-        case .power:      PowerSettingsTab(action: actionVM)
-        case .commandLine: CommandLineSettingsTab(action: actionVM)
-        case .dashboard:  DashboardSettingsTab(action: actionVM)
+        case .ui:         UISettingsTab()
+        case .hiddenApps: HiddenAppsSettingsTab()
+        case .power:      PowerSettingsTab()
+        case .commandLine: CommandLineSettingsTab()
+        case .dashboard:  DashboardSettingsTab()
         case .plugin(let id):
             if let plugin = SchedulePlugins.plugin(id) {
                 plugin.makeSettingsTab(action: actionVM)
@@ -137,10 +140,10 @@ final class SettingsActionViewModel {
     var saved: Bool = false
     /// 저장을 눌렀는데 쓰지 못했다 — "저장했어요" 자리에 대신 띄운다.
     var failed: Bool = false
-    /// 토글 같이 명시적 저장이 없는 탭은 ActionBar 자체를 숨긴다.
-    var hidden: Bool = false
+    /// 토글 같이 명시적 저장이 없는 탭은 ActionBar 자체를 숨긴다. 기본은 숨김이고, 저장 버튼이 필요한 탭이 나타날 때 끈다.
+    var hidden: Bool = true
 
-    /// 토글이 곧 저장인 탭이 나타날 때 부른다.
+    /// 탭을 옮길 때 부른다.
     func hideActionBar() {
         hidden = true
         dirty = false

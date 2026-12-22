@@ -7,7 +7,6 @@ private typealias P = LumenTokens.Palette
 /// 설정 › 일정 › 캘린더. 사용, 권한, 보여줄 캘린더, 색, 메뉴바. 모두 고르는 즉시 반영된다.
 struct CalendarSettingsTab: View {
     let plugin: CalendarPlugin
-    let action: SettingsActionViewModel
 
     @State private var store = ScheduleStore.shared
 
@@ -54,10 +53,6 @@ struct CalendarSettingsTab: View {
                 }
             }
         }
-        .onAppear {
-            // 토글이 곧 저장이라 저장 버튼 줄은 숨긴다.
-            action.hideActionBar()
-        }
     }
 
     // MARK: - 권한
@@ -93,9 +88,7 @@ struct CalendarSettingsTab: View {
                 .buttonStyle(LumenButtonStyle(variant: .secondary, size: .small))
             }
         }
-        .padding(LumenTokens.Space.pad)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .lumenCard()
+        .lumenCardRow()
     }
 
     // MARK: - 캘린더 목록

@@ -29,7 +29,7 @@ final class CommandLineSettingsSnapshotTests: XCTestCase {
         SnapshotEnvironment.applyUIOverrides()
         defer { SnapshotEnvironment.restoreUI() }
 
-        let view = CommandLineSettingsTab(action: SettingsActionViewModel(), link: link, target: target)
+        let view = CommandLineSettingsTab(link: link, target: target)
             .frame(width: 560, height: 520)
             .background(LumenTokens.Palette.surface)
             .environment(\.colorScheme, SnapshotEnvironment.colorScheme)

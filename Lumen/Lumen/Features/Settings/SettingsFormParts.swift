@@ -43,8 +43,6 @@ struct SwitchRow: View {
             LumenSettingLabel(title: title, description: description)
         }
         .toggleStyle(LumenSwitchStyle())
-        .padding(LumenTokens.Space.pad)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .lumenCard()
+        .lumenCardRow()
     }
 }

@@ -60,7 +60,7 @@ private struct FeatureIconTile: View {
             .foregroundStyle(P.inkMuted)
             .frame(width: LumenTokens.Space.size(64), height: LumenTokens.Space.size(64))
             .background(P.surfaceRaised, in: LumenShape.rect(LumenTokens.Radius.lg))
-            .overlay(LumenShape.rect(LumenTokens.Radius.lg).strokeBorder(P.borderSubtle, lineWidth: 1))
+            .lumenBorder(radius: LumenTokens.Radius.lg)
     }
 }
 
@@ -87,10 +87,7 @@ private struct AppDetailContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: LumenTokens.Space.group) {
             DetailHero(title: app.name) {
-                Image(nsImage: app.largeIcon)
-                    .resizable()
-                    .interpolation(.high)
-                    .frame(width: LumenTokens.Space.size(64), height: LumenTokens.Space.size(64))
+                LumenAppIcon(image: app.largeIcon, side: LumenTokens.Space.size(64))
             }
             Grid(alignment: .leading, horizontalSpacing: LumenTokens.Space.s3, verticalSpacing: LumenTokens.Space.s3) {
                 row("버전", detail?.version ?? "알 수 없음")

@@ -143,9 +143,7 @@ struct ResourceMonitorView: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(LumenTokens.Space.pad)
-        .lumenCard()
+        .lumenCardRow()
     }
 
     // MARK: - Chart

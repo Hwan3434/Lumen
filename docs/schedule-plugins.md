@@ -75,7 +75,7 @@ static let all: [any SchedulePlugin] = [
 | `startObserving(_:)` | 설정 저장, 시스템 변경 알림 등으로 다시 받아야 할 때 부를 콜백을 받아 둡니다 | 아무것도 안 함 |
 | `setupHint` | 켜져 있지만 사용자가 할 일이 있을 때(권한 거부) 목록 위에 띄울 한 문장 | nil |
 | `newItemView(on:dismiss:)` | 빈 날짜 더블클릭·⌘N으로 새 항목을 만들 수 있으면 그 뷰 | nil |
-| `hasSettingsTab`, `makeSettingsTab(action:)` | 설정창 탭. 즉시 반영되는 탭은 `action.hideActionBar()`로 저장 버튼 줄을 숨깁니다 | 탭 없음 |
+| `hasSettingsTab`, `makeSettingsTab(action:)` | 설정창 탭. 저장 버튼 줄은 기본으로 숨어 있습니다. 저장 버튼이 필요한 탭은 나타날 때 `action.hidden = false`로 켭니다 | 탭 없음 |
 
 ### 가져오기에서 지킬 것
 

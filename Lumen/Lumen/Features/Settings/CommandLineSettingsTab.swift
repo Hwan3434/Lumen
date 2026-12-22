@@ -1,9 +1,7 @@
 import SwiftUI
 
 /// Settings → "명령줄" 탭. 터미널과 AI 에이전트가 쓰는 `lumen` 명령을 PATH에 놓고, 클립보드 검색을 켜고 끈다.
-/// 버튼과 스위치가 곧 실행이라 저장 버튼 줄은 숨긴다.
 struct CommandLineSettingsTab: View {
-    let action: SettingsActionViewModel
     /// 링크 자리와 링크가 가리킬 실행 파일. 스냅샷 테스트는 임시 폴더를 넣는다.
     var link = CommandLineLink.defaultURL
     var target = Bundle.main.executableURL!
@@ -17,9 +15,7 @@ struct CommandLineSettingsTab: View {
                 LumenSettingRow(title: "lumen 명령", description: linkDescription) {
                     linkButtons
                 }
-                .padding(LumenTokens.Space.pad)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .lumenCard()
+                .lumenCardRow()
 
                 LumenHint("""
                 \(displayPath(link))에 앱을 가리키는 링크를 만들어요. 관리자 암호는 묻지 않아요. \
@@ -42,7 +38,6 @@ struct CommandLineSettingsTab: View {
             }
         }
         .onAppear {
-            action.hideActionBar()
             // 탭을 열 때마다 본다. 앱을 옮겼거나 밖에서 링크를 지웠을 수 있다.
             refreshLink()
         }

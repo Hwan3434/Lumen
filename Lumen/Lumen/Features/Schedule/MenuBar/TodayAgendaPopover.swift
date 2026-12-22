@@ -35,7 +35,7 @@ struct TodayAgendaPopover: View {
         .frame(width: Constants.agendaPanelSize.width, height: Constants.agendaPanelSize.height, alignment: .top)
         .background(P.surfaceRaised)
         .clipShape(LumenShape.rect(LumenTokens.Radius.lg))
-        .overlay(LumenShape.rect(LumenTokens.Radius.lg).strokeBorder(P.borderSubtle, lineWidth: 1))
+        .lumenBorder(radius: LumenTokens.Radius.lg)
     }
 
     private func header(count: Int) -> some View {

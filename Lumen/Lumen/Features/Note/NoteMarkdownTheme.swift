@@ -72,7 +72,7 @@ extension MarkdownUI.Theme {
                 .padding(.horizontal, LumenTokens.Space.s5)
                 .background(P.bg)
                 .clipShape(LumenShape.rect(LumenTokens.Radius.md))
-                .overlay(LumenShape.rect(LumenTokens.Radius.md).strokeBorder(P.borderSubtle, lineWidth: 1))
+                .lumenBorder(radius: LumenTokens.Radius.md)
                 .markdownMargin(top: 0, bottom: LumenTokens.Space.s4)
         }
         .blockquote { configuration in

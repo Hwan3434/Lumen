@@ -160,8 +160,8 @@ enum ScheduleCommands {
             object["start"] = .string(ymd(item.start))
             object["end"] = .string(ymd(item.lastDay))
         } else {
-            object["start"] = .string(iso(item.start))
-            object["end"] = item.end.map { .string(iso($0)) } ?? .null
+            object["start"] = .string(DateParsers.iso8601Local.string(from: item.start))
+            object["end"] = item.end.map { .string(DateParsers.iso8601Local.string(from: $0)) } ?? .null
         }
         if let status = item.status { object["status"] = .string(status.rawValue) }
         if let subtitle = item.subtitle { object["subtitle"] = .string(subtitle) }
@@ -182,16 +182,5 @@ enum ScheduleCommands {
 
     private static func ymd(_ date: Date) -> String { DateParsers.ymd.string(from: date) }
 
-    private static func hm(_ date: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "HH:mm"
-        return f.string(from: date)
-    }
-
-    private static func iso(_ date: Date) -> String {
-        let f = ISO8601DateFormatter()
-        f.timeZone = .current
-        return f.string(from: date)
-    }
+    private static func hm(_ date: Date) -> String { DateParsers.hm.string(from: date) }
 }

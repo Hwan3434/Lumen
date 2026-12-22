@@ -226,17 +226,10 @@ final class SearchViewModel {
         case .loggedOut:
             return "Claude Code에 로그인돼 있지 않아요"
         case .loggedIn(let email, let plan, let expires):
-            let parts = ["Claude", plan, email, expires.map { "\(monthDay.string(from: $0))까지" }]
+            let parts = ["Claude", plan, email, expires.map { "\(LumenDateFormat.monthDayKo.string(from: $0))까지" }]
             return parts.compactMap { $0 }.joined(separator: " · ")
         }
     }
-
-    private static let monthDay: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "ko_KR")
-        formatter.dateFormat = "M월 d일"
-        return formatter
-    }()
 
     /// "100 usd", "5만원" 같은 입력을 환산 결과 행으로. 캐시된 환율이 없으면 nil.
     private func convertCurrency(_ query: String) -> SearchResultItem? {

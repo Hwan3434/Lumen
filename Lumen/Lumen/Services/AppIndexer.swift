@@ -36,13 +36,7 @@ final class AppIndexer {
         var seen = Set<String>()
 
         // CoreServices 전체 탐색 시 시스템 에이전트가 딸려오므로 필요한 앱만 직접 추가
-        let individualApps = [
-            URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app"),
-        ]
-
-        for url in individualApps where url.pathExtension == "app" {
-            appendApp(at: url, into: &apps, seen: &seen)
-        }
+        appendApp(at: URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app"), into: &apps, seen: &seen)
 
         for dir in directories {
             for url in Self.contents(of: dir) {

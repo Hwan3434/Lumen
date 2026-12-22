@@ -83,7 +83,7 @@ struct LumenKbd: View {
             .padding(.horizontal, LumenTokens.Space.scaled(6))
             .padding(.vertical, LumenTokens.Space.scaled(2))
             .background(LumenTokens.Palette.surfaceRaised, in: LumenShape.rect(LumenTokens.Radius.xs))
-            .overlay(LumenShape.rect(LumenTokens.Radius.xs).strokeBorder(LumenTokens.Palette.borderSubtle, lineWidth: 1))
+            .lumenBorder(radius: LumenTokens.Radius.xs)
     }
 }
 

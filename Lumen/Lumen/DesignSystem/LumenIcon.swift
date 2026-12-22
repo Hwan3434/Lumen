@@ -44,3 +44,16 @@ struct LumenIcon: View {
         return img
     }
 }
+
+/// 앱 아이콘 같은 컬러 NSImage를 정사각형 칸에 그린다. 기본 크기는 Lucide `large`와 같다.
+struct LumenAppIcon: View {
+    let image: NSImage
+    var side: CGFloat = LumenIcon.Size.large.points
+
+    var body: some View {
+        Image(nsImage: image)
+            .resizable()
+            .interpolation(.high)
+            .frame(width: side, height: side)
+    }
+}

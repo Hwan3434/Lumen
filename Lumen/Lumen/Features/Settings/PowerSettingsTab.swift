@@ -5,8 +5,6 @@ private typealias P = LumenTokens.Palette
 /// Settings → "전원" 탭. 클램쉘 모드(`LidAwakeFeature`)가 설치한 sudoers 권한과
 /// 현재 시스템 잠자기 상태를 보여주고, 권한을 지울 수 있게 한다.
 struct PowerSettingsTab: View {
-    let action: SettingsActionViewModel
-
     @State private var lidAwake = LidAwakeFeature.shared
 
     var body: some View {
@@ -28,9 +26,7 @@ struct PowerSettingsTab: View {
                         value: lidAwake.isRuleInstalled ? "설치됨 (\(SleepPolicyService.sudoersPath))" : "없음"
                     )
                 }
-                .padding(LumenTokens.Space.pad)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .lumenCard()
+                .lumenCardRow()
 
                 LumenSettingRow(title: "전원을 뽑은 뒤 끄기") {
                     LumenSegmentedControl(
@@ -59,8 +55,6 @@ struct PowerSettingsTab: View {
             }
         }
         .onAppear {
-            // 버튼이 곧 실행이라 저장 버튼 줄은 숨긴다.
-            action.hideActionBar()
             lidAwake.refreshStatus()
         }
     }

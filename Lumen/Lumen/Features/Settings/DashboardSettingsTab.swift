@@ -2,8 +2,6 @@ import SwiftUI
 
 /// 설정 › 일정 › 대시보드. 플러그인에 속하지 않는 공통 설정. 모두 고르는 즉시 반영된다.
 struct DashboardSettingsTab: View {
-    let action: SettingsActionViewModel
-
     @State private var store = DashboardSettingsStore.shared
 
     var body: some View {
@@ -31,10 +29,6 @@ struct DashboardSettingsTab: View {
                 )
                 LumenHint("월간·주간 그리드가 이 요일부터 시작해요.")
             }
-        }
-        .onAppear {
-            // 고르는 즉시 저장·반영되므로 저장 버튼 줄은 숨긴다.
-            action.hideActionBar()
         }
     }
 }

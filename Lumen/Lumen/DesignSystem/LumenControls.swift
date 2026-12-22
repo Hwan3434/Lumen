@@ -37,7 +37,7 @@ struct LumenSegmentedControl<Value: Hashable>: View {
                         if selected {
                             LumenShape.rect(selectedRadius)
                                 .fill(P.surfaceRaised)
-                                .overlay(LumenShape.rect(selectedRadius).strokeBorder(P.borderSubtle, lineWidth: 1))
+                                .lumenBorder(radius: selectedRadius)
                                 .lumenElevation(1, radius: selectedRadius)
                         }
                     }
@@ -48,7 +48,7 @@ struct LumenSegmentedControl<Value: Hashable>: View {
         }
         .padding(LumenTokens.Space.scaled(3))
         .background(P.surface, in: LumenShape.rect(LumenTokens.Radius.md))
-        .overlay(LumenShape.rect(LumenTokens.Radius.md).strokeBorder(P.borderSubtle, lineWidth: 1))
+        .lumenBorder(radius: LumenTokens.Radius.md)
     }
 }
 

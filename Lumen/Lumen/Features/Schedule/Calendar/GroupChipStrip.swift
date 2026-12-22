@@ -63,7 +63,7 @@ struct FilterChip: View {
             .padding(.vertical, LumenTokens.Space.scaled(6))
             .padding(.horizontal, LumenTokens.Space.scaled(12))
             .background(isOn ? P.surface : .clear, in: LumenShape.rect(LumenTokens.Radius.md))
-            .overlay(LumenShape.rect(LumenTokens.Radius.md).strokeBorder(P.borderSubtle, lineWidth: 1))
+            .lumenBorder(radius: LumenTokens.Radius.md)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

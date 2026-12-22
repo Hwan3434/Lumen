@@ -188,10 +188,7 @@ private struct AppRowContent: View {
 
     var body: some View {
         HStack(spacing: LumenTokens.Space.s3) {
-            Image(nsImage: appItem.icon)
-                .resizable()
-                .interpolation(.high)
-                .frame(width: LumenIcon.Size.large.points, height: LumenIcon.Size.large.points)
+            LumenAppIcon(image: appItem.icon)
             Text(appItem.name)
                 .lumenRowTitle(selected: isSelected)
                 .lineLimit(1)

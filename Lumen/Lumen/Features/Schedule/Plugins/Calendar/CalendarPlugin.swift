@@ -184,7 +184,7 @@ final class CalendarPlugin: SchedulePlugin {
     var hasSettingsTab: Bool { true }
 
     func makeSettingsTab(action: SettingsActionViewModel) -> AnyView {
-        AnyView(CalendarSettingsTab(plugin: self, action: action))
+        AnyView(CalendarSettingsTab(plugin: self))
     }
 
     /// 종일 이벤트의 끝을 포함 범위(마지막 날 0시)로 바꾼다. EventKit은 끝을 다음날 0시로 주기도 하고

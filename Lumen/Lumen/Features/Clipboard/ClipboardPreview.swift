@@ -44,10 +44,7 @@ struct ClipboardPreview: View {
     @ViewBuilder
     private var sourceAppTile: some View {
         if let icon = preview.sourceAppIcon {
-            Image(nsImage: icon)
-                .resizable()
-                .interpolation(.high)
-                .frame(width: LumenTokens.Space.size(32), height: LumenTokens.Space.size(32))
+            LumenAppIcon(image: icon, side: LumenTokens.Space.size(32))
         } else {
             LumenShape.rect(LumenTokens.Radius.sm)
                 .fill(P.surface)
@@ -67,7 +64,7 @@ struct ClipboardPreview: View {
                 .aspectRatio(contentMode: .fit)
                 .frame(maxWidth: .infinity, maxHeight: LumenTokens.Space.size(240))
                 .clipShape(LumenShape.rect(LumenTokens.Radius.lg))
-                .overlay(LumenShape.rect(LumenTokens.Radius.lg).strokeBorder(P.borderSubtle, lineWidth: 1))
+                .lumenBorder(radius: LumenTokens.Radius.lg)
         }
 
         if !preview.fileURLs.isEmpty {

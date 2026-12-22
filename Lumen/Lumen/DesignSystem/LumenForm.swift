@@ -23,7 +23,7 @@ struct LumenHint: View {
 // MARK: - Setting row
 
 /// 설정 한 줄: 왼쪽에 제목(+ 설명), 오른쪽에 조작 부품(세그먼트, 스위치, 값 글자).
-/// 여백과 카드는 쓰는 쪽이 붙인다 — 한 줄이 카드 하나면 `.padding(Space.pad).lumenCard()`,
+/// 여백과 카드는 쓰는 쪽이 붙인다 — 한 줄이 카드 하나면 `.lumenCardRow()`,
 /// 한 카드에 여러 줄이면 줄마다 `Space.rowY` 여백에 사이는 `LumenHairline`.
 struct LumenSettingRow<Control: View>: View {
     let title: String

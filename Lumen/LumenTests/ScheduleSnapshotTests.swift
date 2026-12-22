@@ -55,11 +55,10 @@ final class ScheduleSnapshotTests: XCTestCase {
     }
 
     func testRenderSettingsScheduleTabs() throws {
-        let action = SettingsActionViewModel()
         let size = NSSize(width: Constants.settingsWindowSize.width - LumenTokens.Space.size(220),
                           height: Constants.settingsWindowSize.height)
-        try render(DashboardSettingsTab(action: action), size: size, named: "settings-dashboard.png")
-        try render(CalendarSettingsTab(plugin: CalendarPlugin.shared, action: action), size: size, named: "settings-calendar.png")
+        try render(DashboardSettingsTab(), size: size, named: "settings-dashboard.png")
+        try render(CalendarSettingsTab(plugin: CalendarPlugin.shared), size: size, named: "settings-calendar.png")
     }
 
     // MARK: - Sample data

@@ -111,7 +111,7 @@ private struct ToastBody: View {
                 LumenShape.rect(LumenTokens.Radius.xs)
                     .fill(swatch)
                     .frame(width: LumenIcon.Size.regular.points, height: LumenIcon.Size.regular.points)
-                    .overlay(LumenShape.rect(LumenTokens.Radius.xs).strokeBorder(LumenTokens.Palette.borderSubtle, lineWidth: 1))
+                    .lumenBorder(radius: LumenTokens.Radius.xs)
             } else {
                 LumenIcon("circle-check").foregroundStyle(LumenTokens.Palette.success)
             }

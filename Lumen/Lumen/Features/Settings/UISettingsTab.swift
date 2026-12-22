@@ -2,8 +2,6 @@ import SwiftUI
 
 /// Settings → "UI" 탭. 화면 밀도, 배경 글래스 투명도, 테마를 고른다. 모두 고르는 즉시 반영된다.
 struct UISettingsTab: View {
-    let action: SettingsActionViewModel
-
     @State private var density = LumenDensity.saved
     @State private var glassTransparency = LumenGlass.saved
     @State private var appearance = LumenAppearance.saved
@@ -43,10 +41,6 @@ struct UISettingsTab: View {
                     selection: $appearance
                 )
             }
-        }
-        .onAppear {
-            // 고르는 즉시 저장·반영되므로 저장 버튼 줄은 숨긴다.
-            action.hideActionBar()
         }
         .onChange(of: density) { _, newValue in
             LumenDensity.saved = newValue

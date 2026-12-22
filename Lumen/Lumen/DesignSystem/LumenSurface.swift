@@ -60,8 +60,21 @@ extension View {
     func lumenCard(radius: CGFloat = LumenTokens.Radius.lg) -> some View {
         self
             .background(LumenTokens.Palette.surface)
-            .overlay(LumenShape.rect(radius).strokeBorder(LumenTokens.Palette.borderSubtle, lineWidth: 1))
+            .lumenBorder(radius: radius)
             .lumenElevation(1, radius: radius)
+    }
+
+    /// 카드 하나가 한 줄인 설정 줄: `Space.pad` 여백, 가로를 채우고 왼쪽 정렬, `lumenCard`.
+    func lumenCardRow() -> some View {
+        self
+            .padding(LumenTokens.Space.pad)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .lumenCard()
+    }
+
+    /// 1px `border-subtle` 테두리. 반경이 같은 바탕·자르기와 함께 쓴다.
+    func lumenBorder(radius: CGFloat) -> some View {
+        overlay(LumenShape.rect(radius).strokeBorder(LumenTokens.Palette.borderSubtle, lineWidth: 1))
     }
 }
 

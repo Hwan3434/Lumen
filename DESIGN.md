@@ -29,9 +29,9 @@ Lumen의 UI는 개인 디자인 시스템 **Still**을 따릅니다. 원본은 �
 
 - `LumenTokens.swift`: 색(`LumenTokens.Palette`), 간격(`Space`), 반경(`Radius`), 모션(`Motion`), 상태(`State`), `LumenShape`.
 - `LumenTypography.swift`: 글자(`LumenTextStyle`, `LumenWeight`, `LumenFont`, `.lumenText`).
-- `LumenSurface.swift`: 깊이(`.lumenCard`, `.lumenElevation`), 구분선(`LumenHairline`), 패널 바탕(`LumenPanelBackground`, `.lumenPanel`, `LumenGlassFill`).
+- `LumenSurface.swift`: 깊이(`.lumenCard`, `.lumenCardRow`, `.lumenElevation`), 테두리(`.lumenBorder`), 구분선(`LumenHairline`), 패널 바탕(`LumenPanelBackground`, `.lumenPanel`, `LumenGlassFill`).
 - `LumenDensity.swift`: 밀도·테마·글래스 값과 저장(`LumenUIStore`, `LumenDensity`, `LumenAppearance`, `LumenGlass`).
-- 부품: `LumenIcon.swift`, `LumenButton.swift`(`LumenButtonStyle`, `LumenIconButton`), `LumenStatus.swift`(`LumenBadge`, `LumenBanner`, `LumenDot`), `LumenControls.swift`(`LumenSegmentedControl`, `LumenSwitchStyle`, `LumenRadioGroup`), `LumenList.swift`(`LumenListRowStyle`, `LumenSectionLabel`, `LumenEmptyState`, `LumenEmptyCard`), `LumenForm.swift`(`LumenHint`, `LumenSettingRow`, `LumenLabeledField`, `LumenTextField`, `.lumenFieldChrome`), `LumenInput.swift`(`LumenInputField`, `LumenTextArea`), `LumenChrome.swift`(`WindowDragArea`, `LumenPanelHeader`, `LumenKbd`, `LumenFooterBar`), `LumenToast.swift`, `LumenDateFormat.swift`(`LumenTime`, `LumenDateFormat`).
+- 부품: `LumenIcon.swift`(`LumenIcon`, 앱 아이콘 `LumenAppIcon`), `LumenButton.swift`(`LumenButtonStyle`, `LumenIconButton`), `LumenStatus.swift`(`LumenBadge`, `LumenBanner`, `LumenDot`), `LumenControls.swift`(`LumenSegmentedControl`, `LumenSwitchStyle`, `LumenRadioGroup`), `LumenList.swift`(`LumenListRowStyle`, `LumenSectionLabel`, `LumenEmptyState`, `LumenEmptyCard`), `LumenForm.swift`(`LumenHint`, `LumenSettingRow`, `LumenLabeledField`, `LumenTextField`, `.lumenFieldChrome`), `LumenInput.swift`(`LumenInputField`, `LumenTextArea`), `LumenChrome.swift`(`WindowDragArea`, `LumenPanelHeader`, `LumenKbd`, `LumenFooterBar`), `LumenToast.swift`, `LumenDateFormat.swift`(`LumenTime`, `LumenDateFormat`).
 - 설정 탭 뼈대는 디자인 시스템 밖 `Features/Settings/SettingsFormParts.swift`(`SettingsTabContent`, `SettingsSection`, `SwitchRow`)에 있습니다.
 - `Fonts/`: SUIT, Geist Mono(원본 woff2를 TTF로 변환, OFL 라이선스 동봉). 앱 시작 시 `LumenFont.register()`로 등록합니다.
 - `Lumen/Lumen/Assets.xcassets/Icons/`: Lucide 아이콘(`lucide-<이름>`, 선 굵기 1.5, 템플릿 이미지). 라이선스는 `DesignSystem/Icons/Lucide-LICENSE.txt`.
@@ -83,10 +83,10 @@ Lumen의 UI는 개인 디자인 시스템 **Still**을 따릅니다. 원본은 �
 | 노트 사이드바의 삭제 버튼 | Still 밖 예외. 아이콘 버튼(40)이 노트 줄에 너무 커서 8 아이콘에 16 칸으로 작게 그리고, 줄에 마우스를 올렸을 때만 보여요(주인 결정, 2026-11-11) |
 | `LumenEmptyCard(icon:text:detail:tone:)` | 카드 목록이 비었을 때 그 자리. 화면 전체가 비었으면 `LumenEmptyState` |
 | `LumenHint(_:)` | 설정 묶음이나 입력 칸 아래 도움말 |
-| `LumenSettingRow(title:description:) { 컨트롤 }` | 왼쪽 제목, 오른쪽 컨트롤. 여백과 카드는 없어요. 한 카드에 한 줄이면 `.padding(Space.pad).lumenCard()`, 여러 줄이면 `Space.rowY` 여백과 `LumenHairline` |
+| `LumenSettingRow(title:description:) { 컨트롤 }` | 왼쪽 제목, 오른쪽 컨트롤. 여백과 카드는 없어요. 한 카드에 한 줄이면 `.lumenCardRow()`, 여러 줄이면 `Space.rowY` 여백과 `LumenHairline` |
 | `LumenLabeledField(label:hint:) { LumenTextField(...) }` | 라벨이 붙은 테두리 입력 칸. `LumenTextField(focus:)`는 호출한 쪽이 포커스를 옮겨야 할 때만 넘겨요 |
 | `LumenInputField` | 패널 맨 위의 테두리 없는 검색 입력. AppKit 기반이라 패널의 첫 응답자 처리와 가운데 placeholder가 맞아요. `LumenTextField`와 합치지 않아요 |
-| `SettingsTabContent { SettingsSection … }` | 설정 탭 본문(배치만). 바로 저장되는 탭은 각자 `.onAppear { action.hideActionBar() }` |
+| `SettingsTabContent { SettingsSection … }` | 설정 탭 본문(배치만). 저장 버튼 줄은 기본으로 숨어 있고, 저장 버튼이 필요한 탭만 나타날 때 `action.hidden = false` |
 
 - 여러 모양을 받는 부품은 기본 칸을 기본값 클로저(`= { EmptyView() }`)로 받아요. 조건부 확장 init을 따로 만들지 않아요.
 - 줄 안의 배지가 글자를 잘라 먹으면 배지에 `.fixedSize()`를 주고 제목이 두 줄로 내려가게 해요(일정 목록 줄).

@@ -105,7 +105,6 @@ final class SearchViewModel {
     /// true면 고르고 있던 항목을 유지하고, 그 항목이 사라졌으면 같은 자리의 항목을 고른다.
     private func updateResults(keepSelection: Bool = false) {
         var items: [SearchResultItem] = []
-        let q = query.lowercased()
         let previousIndex = selectedIndex
 
         let sorted = Self.rankedApps(allApps, query: query, usageCount: usageTracker.usageCount(for:))
@@ -128,7 +127,7 @@ final class SearchViewModel {
         // 빈 입력에서는 앱이 전부 나오므로 기능을 앞에 둬야 보인다. 입력 중에는 찾던 앱이 먼저다.
         let appItems = filteredApps.map { SearchResultItem.app($0) }
         let featureItems = matchedFeatures.map { SearchResultItem.feature($0) }
-        items.append(contentsOf: q.isEmpty ? featureItems + appItems : appItems + featureItems)
+        items.append(contentsOf: query.isEmpty ? featureItems + appItems : appItems + featureItems)
 
         results = items
         if !keepSelection {
@@ -176,12 +175,10 @@ final class SearchViewModel {
     /// 켜고 끄기형은 창을 그대로 두어 스위치가 바뀌는 걸 보여 준다.
     /// 창을 여는 기능은 검색창을 먼저 닫는다 — 다른 패널이 뜨면서 서로 가리지 않게.
     func activate(_ feature: BuiltInFeature, onDismiss: (_ activatePreviousApp: Bool) -> Void) {
-        if feature is ToggleableFeature {
-            feature.activate()
-        } else {
+        if !(feature is ToggleableFeature) {
             onDismiss(true)
-            feature.activate()
         }
+        feature.activate()
     }
 
     private func refreshSelectedAppDetail() {

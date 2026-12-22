@@ -26,8 +26,7 @@ final class ClipboardWindowController: PanelWindowController {
             case KeyCode.escape: self?.hide(); return true
             case KeyCode.delete, KeyCode.forwardDelete:
                 // 검색창 포커스 중에는 텍스트 편집용으로 흘려보낸다.
-                if let responder = panel?.firstResponder,
-                   responder is NSText || responder is NSTextView {
+                if panel?.firstResponder is NSText {
                     return false
                 }
                 vm.deleteSelected()

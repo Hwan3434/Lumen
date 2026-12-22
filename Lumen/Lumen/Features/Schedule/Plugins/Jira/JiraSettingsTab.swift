@@ -102,9 +102,7 @@ struct JiraSettingsTab: View {
         .onChange(of: workspaceSlug) { _, _ in updateDirty() }
         .onChange(of: email) { _, _ in updateDirty() }
         .onChange(of: token) { _, _ in updateDirty() }
-        .onChange(of: projects.map { "\($0.key)|\($0.alias)" }.joined(separator: ",")) { _, _ in
-            updateDirty()
-        }
+        .onChange(of: projectsSnapshot) { _, _ in updateDirty() }
     }
 
     // MARK: - 연결 확인
@@ -185,9 +183,12 @@ struct JiraSettingsTab: View {
         action.dirty = false
     }
 
+    private var projectsSnapshot: String {
+        projects.map { "\($0.key)|\($0.alias)" }.joined(separator: ",")
+    }
+
     private func snapshot() -> String {
-        let p = projects.map { "\($0.key)|\($0.alias)" }.joined(separator: ",")
-        return "\(workspaceSlug)|\(email)|\(token)|\(p)"
+        "\(workspaceSlug)|\(email)|\(token)|\(projectsSnapshot)"
     }
 
     private func updateDirty() {

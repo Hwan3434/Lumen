@@ -138,18 +138,18 @@ final class ScheduleStatusItem {
 
         if let next = items.filter({ $0.hasTimeOfDay && ($0.end ?? $0.start) > now && $0.start < tomorrow })
             .min(by: { $0.start < $1.start }) {
-            var label = "\(LumenDateFormat.time.string(from: next.start))  \(Self.truncate(next.title))"
-            if let loc = next.location, !loc.isEmpty { label += " · \(Self.truncate(loc))" }
-            handle.updateTitle(label)
-            return
+            handle.updateTitle("\(LumenDateFormat.time.string(from: next.start))  \(Self.titleWithLocation(next))")
+        } else if let allDay = items.first(where: { !$0.hasTimeOfDay }) {
+            handle.updateTitle(Self.titleWithLocation(allDay))
+        } else {
+            handle.updateTitle("")
         }
-        if let allDay = items.first(where: { !$0.hasTimeOfDay }) {
-            var label = Self.truncate(allDay.title)
-            if let loc = allDay.location, !loc.isEmpty { label += " · \(Self.truncate(loc))" }
-            handle.updateTitle(label)
-            return
-        }
-        handle.updateTitle("")
+    }
+
+    private static func titleWithLocation(_ item: ScheduleItem) -> String {
+        var label = truncate(item.title)
+        if let loc = item.location, !loc.isEmpty { label += " · \(truncate(loc))" }
+        return label
     }
 
     private static func truncate(_ s: String) -> String {

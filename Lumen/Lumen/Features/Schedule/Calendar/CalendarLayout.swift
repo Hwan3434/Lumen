@@ -100,23 +100,21 @@ nonisolated func layoutWeek(weekStart: Date, items: [ScheduleItem], maxLanes: In
     var bars: [LaidOutBar] = []
     var overflowByCol: [Int: Int] = [:]
     for c in candidates {
-        var assigned: Int? = nil
-        for laneIdx in 0..<lanes.count {
-            var fits = true
-            for col in c.startCol..<(c.startCol + c.span) {
-                if lanes[laneIdx][col] { fits = false; break }
-            }
-            if fits { assigned = laneIdx; break }
+        let cols = c.startCol..<(c.startCol + c.span)
+        let lane: Int
+        if let free = lanes.firstIndex(where: { occupied in cols.allSatisfy { !occupied[$0] } }) {
+            lane = free
+        } else {
+            lane = lanes.count
+            lanes.append(Array(repeating: false, count: 7))
         }
-        let lane = assigned ?? lanes.count
-        if assigned == nil { lanes.append(Array(repeating: false, count: 7)) }
-        for col in c.startCol..<(c.startCol + c.span) {
+        for col in cols {
             lanes[lane][col] = true
         }
         if lane < maxLanes {
             bars.append(LaidOutBar(item: c.item, startCol: c.startCol, span: c.span, lane: lane))
         } else {
-            for col in c.startCol..<(c.startCol + c.span) {
+            for col in cols {
                 overflowByCol[col, default: 0] += 1
             }
         }

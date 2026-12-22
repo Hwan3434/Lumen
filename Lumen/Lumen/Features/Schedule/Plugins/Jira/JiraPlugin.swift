@@ -240,8 +240,7 @@ final class JiraPlugin: SchedulePlugin {
         }
 
         // 내 담당이기도 한 에픽은 위에서 이미 들어갔다.
-        for epic in epics where !seenKeys.contains(epic.key) {
-            seenKeys.insert(epic.key)
+        for epic in epics where seenKeys.insert(epic.key).inserted {
             guard let item = makeIssueItem(epic, browseURL: browseURL) else { continue }
             items.append(item)
         }
@@ -250,8 +249,7 @@ final class JiraPlugin: SchedulePlugin {
     }
 
     private nonisolated static func makeIssueItem(_ issue: JiraIssue, browseURL: URL?) -> ScheduleItem? {
-        guard issue.startDate != nil || issue.dueDate != nil else { return nil }
-        let start = issue.startDate ?? issue.dueDate!
+        guard let start = issue.startDate ?? issue.dueDate else { return nil }
         var end: Date? = nil
         if let s = issue.startDate, let d = issue.dueDate, !Calendar.current.isDate(s, inSameDayAs: d) {
             end = d

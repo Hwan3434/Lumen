@@ -149,7 +149,7 @@ struct WeekTimelineView: View {
         return VStack(spacing: 0) {
             HStack(spacing: LumenTokens.Space.s1) {
                 if isFirstOfMonth {
-                    Text(monthShort(day))
+                    Text(LumenDateFormat.monthKo.string(from: day))
                         .lumenText(.caption, weight: .semibold)
                         .foregroundStyle(P.inkMuted)
                 }
@@ -159,7 +159,7 @@ struct WeekTimelineView: View {
                                      ? P.danger
                                      : CalendarDateUtils.weekdayColor(for: day))
             }
-            Text(dayLabel(day))
+            Text(LumenDateFormat.dayKo.string(from: day))
                 .lumenText(.label, weight: isToday ? .bold : .regular)
                 .monospacedDigit()
                 .foregroundStyle(CalendarDateUtils.dayNumberColor(isToday: isToday, day: day))
@@ -218,13 +218,5 @@ struct WeekTimelineView: View {
 
     private func weekKey(_ d: Date) -> String {
         CalendarDateUtils.key(d, prefix: "wk")
-    }
-
-    private func dayLabel(_ d: Date) -> String {
-        LumenDateFormat.dayKo.string(from: d)
-    }
-
-    private func monthShort(_ d: Date) -> String {
-        LumenDateFormat.monthKo.string(from: d)
     }
 }

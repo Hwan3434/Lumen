@@ -25,9 +25,7 @@ extension View {
         modifier(ScheduleDetailPopoverModifier(item: item, variant: variant,
                                                isRequested: isPresented, arrowEdge: arrowEdge))
     }
-}
 
-extension View {
     /// 빈 날짜 더블클릭·⌘N으로 뜨는 새 항목 팝오버. `selection`이 `day`와 같은 날이면 뜬다.
     func newItemPopover(day: Date, selection: Binding<Date?>, arrowEdge: Edge) -> some View {
         modifier(NewItemPopoverModifier(day: day, selection: selection, arrowEdge: arrowEdge))

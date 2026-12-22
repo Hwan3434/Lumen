@@ -16,12 +16,9 @@ final class WindowMagnetService {
         guard let window = getFocusedWindow(), let screen = screen(of: window) else { return }
 
         let steps = Constants.magnetSteps
-
-        var nextIndex: Int
-
-        if let lastDir = lastDirection, let lastIdx = lastStepIndex, let lastWindow,
-           lastDir == direction, CFEqual(lastWindow, window) {
-            nextIndex = (lastIdx + 1) % steps.count
+        let nextIndex: Int
+        if let lastStepIndex, let lastWindow, lastDirection == direction, CFEqual(lastWindow, window) {
+            nextIndex = (lastStepIndex + 1) % steps.count
         } else {
             nextIndex = 0
         }
@@ -36,20 +33,9 @@ final class WindowMagnetService {
     }
 
     func snapWindowTo(direction: Direction, ratio: CGFloat, targetApp: NSRunningApplication? = nil) {
-        // 지정된 앱 또는 현재 포커스 윈도우
         let window: AXUIElement?
-        if let app = targetApp {
-            // focusedWindow 먼저 시도, 실패하면 windows 배열의 첫 번째
-            if let focused = focusedWindow(of: app) {
-                window = focused
-            } else {
-                let appElement = AXUIElementCreateApplication(app.processIdentifier)
-                var windowsRef: CFTypeRef?
-                guard AXUIElementCopyAttributeValue(appElement, kAXWindowsAttribute as CFString, &windowsRef) == .success,
-                      let windows = windowsRef as? [AXUIElement],
-                      let first = windows.first else { return }
-                window = first
-            }
+        if let targetApp {
+            window = focusedWindow(of: targetApp) ?? firstWindow(of: targetApp)
         } else {
             window = getFocusedWindow()
         }
@@ -98,6 +84,14 @@ final class WindowMagnetService {
             return nil
         }
         return (ref as! AXUIElement)
+    }
+
+    private func firstWindow(of app: NSRunningApplication) -> AXUIElement? {
+        let appElement = AXUIElementCreateApplication(app.processIdentifier)
+        var windowsRef: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(appElement, kAXWindowsAttribute as CFString, &windowsRef) == .success,
+              let windows = windowsRef as? [AXUIElement] else { return nil }
+        return windows.first
     }
 
     /// 창과 가장 많이 겹치는 화면. `NSScreen.main`은 키 창 기준이라, 모니터가 여럿이면 대상 창과 다른 화면일 수 있다.

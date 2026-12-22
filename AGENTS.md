@@ -2,6 +2,8 @@
 
 Lumen은 메뉴바에 사는 macOS 런처다(SwiftUI + AppKit). 앱 소스는 `Lumen/Lumen/`, 테스트는 `Lumen/LumenTests/`.
 
+Codex는 이 레포 [CLAUDE.md](CLAUDE.md)의 graphify 지침도 읽고 따른다.
+
 ## 빌드와 테스트
 
 ```sh

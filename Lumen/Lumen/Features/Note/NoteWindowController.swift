@@ -26,8 +26,6 @@ final class NoteWindowController: PanelWindowController {
         panel.isMovableByWindowBackground = false
         panel.minSize = NSSize(width: 480, height: 320)
 
-        let vm = notesViewModel
-
         panel.onKeyEvent = { [weak self] keyCode in
             if keyCode == KeyCode.escape { self?.hide(); return true }
             return false
@@ -38,7 +36,7 @@ final class NoteWindowController: PanelWindowController {
             self?.handleKey(event) == nil
         }
 
-        panel.contentView = NSHostingView(rootView: NoteView(viewModel: vm))
+        panel.contentView = NSHostingView(rootView: NoteView(viewModel: notesViewModel))
         return panel
     }
 
@@ -82,20 +80,10 @@ final class NoteWindowController: PanelWindowController {
         return event
     }
 
-    /// kVK_ANSI_1 ~ kVK_ANSI_9 → 0~8 인덱스. 그 외는 nil.
+    /// kVK_ANSI_1 ~ kVK_ANSI_9 → 0~8 인덱스. 그 외는 nil. 키 코드가 연속이 아니라 목록에서 찾는다.
     private func digitKeyIndex(_ keyCode: UInt16) -> Int? {
-        switch Int(keyCode) {
-        case kVK_ANSI_1: return 0
-        case kVK_ANSI_2: return 1
-        case kVK_ANSI_3: return 2
-        case kVK_ANSI_4: return 3
-        case kVK_ANSI_5: return 4
-        case kVK_ANSI_6: return 5
-        case kVK_ANSI_7: return 6
-        case kVK_ANSI_8: return 7
-        case kVK_ANSI_9: return 8
-        default: return nil
-        }
+        [kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3, kVK_ANSI_4, kVK_ANSI_5, kVK_ANSI_6, kVK_ANSI_7, kVK_ANSI_8, kVK_ANSI_9]
+            .firstIndex(of: Int(keyCode))
     }
 
     /// 패널을 내릴 때 대기 중인 편집을 확정한다 — 디바운스가 끝나기 전에 앱이 죽어도 남도록.

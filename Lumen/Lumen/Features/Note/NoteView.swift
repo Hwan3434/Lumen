@@ -212,9 +212,7 @@ private struct NoteReorderDelegate: DropDelegate {
         guard let sourceID = draggingID, sourceID != target.id,
               let from = viewModel.notes.firstIndex(where: { $0.id == sourceID }),
               let to = viewModel.notes.firstIndex(where: { $0.id == target.id }) else { return }
-        if from != to {
-            viewModel.move(from: from, to: to)
-        }
+        viewModel.move(from: from, to: to)
     }
 
     func dropUpdated(info: DropInfo) -> DropProposal? {

@@ -50,8 +50,8 @@ final class TranslatorWindowController: PanelWindowController {
         guard enterMonitor == nil else { return }
         enterMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self, weak panel] event in
             guard let panel, panel.isKeyWindow,
-                  event.keyCode == UInt16(KeyCode.enter) else { return event }
-            if event.modifierFlags.contains(.shift) { return event }
+                  event.keyCode == UInt16(KeyCode.enter),
+                  !event.modifierFlags.contains(.shift) else { return event }
             self?.translatorViewModel?.translate()
             return nil
         }

@@ -59,35 +59,26 @@ enum LumenTime {
 
 enum LumenDateFormat {
     /// "2026. 11. 7 (토)" — Still 날짜 표기.
-    static let dayWithWeekday: DateFormatter = {
-        let f = DateFormatter(); f.locale = Locale(identifier: "ko_KR"); f.dateFormat = "yyyy. M. d (E)"; return f
-    }()
+    static let dayWithWeekday = formatter("yyyy. M. d (E)")
     /// "11. 7" — 연도 없는 짧은 날짜.
-    static let shortDay: DateFormatter = {
-        let f = DateFormatter(); f.locale = Locale(identifier: "ko_KR"); f.dateFormat = "M. d"; return f
-    }()
+    static let shortDay = formatter("M. d")
     /// "11. 7 (토)" — 연도 없는 짧은 날짜에 요일.
-    static let shortDayWithWeekday: DateFormatter = {
-        let f = DateFormatter(); f.locale = Locale(identifier: "ko_KR"); f.dateFormat = "M. d (E)"; return f
-    }()
+    static let shortDayWithWeekday = formatter("M. d (E)")
     /// "오후 2:30" — Still 시간 표기.
-    static let time: DateFormatter = {
-        let f = DateFormatter(); f.locale = Locale(identifier: "ko_KR"); f.dateFormat = "a h:mm"; return f
-    }()
+    static let time = formatter("a h:mm")
     /// "2026년 11월" — 달력 헤더.
-    static let yearMonthKo: DateFormatter = {
-        let f = DateFormatter(); f.locale = Locale(identifier: "ko_KR"); f.dateFormat = "yyyy년 M월"; return f
-    }()
+    static let yearMonthKo = formatter("yyyy년 M월")
     /// "11월 7일" — 월간 달력 날짜 표기.
-    static let monthDayKo: DateFormatter = {
-        let f = DateFormatter(); f.locale = Locale(identifier: "ko_KR"); f.dateFormat = "M월 d일"; return f
-    }()
+    static let monthDayKo = formatter("M월 d일")
     /// "7일" — 타임라인 날짜 칸.
-    static let dayKo: DateFormatter = {
-        let f = DateFormatter(); f.locale = Locale(identifier: "ko_KR"); f.dateFormat = "d일"; return f
-    }()
+    static let dayKo = formatter("d일")
     /// "11월" — 타임라인 월 경계 표기.
-    static let monthKo: DateFormatter = {
-        let f = DateFormatter(); f.locale = Locale(identifier: "ko_KR"); f.dateFormat = "M월"; return f
-    }()
+    static let monthKo = formatter("M월")
+
+    private static func formatter(_ format: String) -> DateFormatter {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "ko_KR")
+        f.dateFormat = format
+        return f
+    }
 }

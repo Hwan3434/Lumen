@@ -104,7 +104,7 @@ private struct TextAreaRepresentable: NSViewRepresentable {
             width: 0, height: CGFloat.greatestFiniteMagnitude
         )
 
-        context.coordinator.bind(parent: self)
+        context.coordinator.parent = self
         applyAttributes(to: textView, coordinator: context.coordinator)
         scroll.documentView = textView
         return scroll
@@ -112,7 +112,7 @@ private struct TextAreaRepresentable: NSViewRepresentable {
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         guard let textView = scroll.documentView as? PlaceholderTextView else { return }
-        context.coordinator.bind(parent: self)
+        context.coordinator.parent = self
         if textView.string != text {
             textView.string = text
         }
@@ -151,10 +151,6 @@ private struct TextAreaRepresentable: NSViewRepresentable {
         var lastAttrKey: AttrKey?
         var lastFocusToken: Int = 0
         var lastCaretRestoreToken: Int = 0
-
-        func bind(parent: TextAreaRepresentable) {
-            self.parent = parent
-        }
 
         func textDidChange(_ notification: Notification) {
             guard let textView = notification.object as? NSTextView else { return }
@@ -224,7 +220,7 @@ private struct TintedTextField: NSViewRepresentable {
         tf.cell?.usesSingleLineMode = true
         tf.cell?.wraps = false
         tf.cell?.isScrollable = true
-        context.coordinator.bind(parent: self)
+        context.coordinator.parent = self
         applyAttributes(to: tf, coordinator: context.coordinator)
         // KeyablePanel.becomeKey 가 findFirstEditableField()로 이 NSTextField를 찾아
         // makeFirstResponder 한다. 패널 생명주기에 맡기는 게 옳다.
@@ -232,7 +228,7 @@ private struct TintedTextField: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: NSTextField, context: Context) {
-        context.coordinator.bind(parent: self)
+        context.coordinator.parent = self
         if nsView.stringValue != text {
             nsView.stringValue = text
         }
@@ -261,10 +257,6 @@ private struct TintedTextField: NSViewRepresentable {
     final class Coordinator: NSObject, NSTextFieldDelegate {
         var parent: TintedTextField?
         var lastAttrKey: AttrKey?
-
-        func bind(parent: TintedTextField) {
-            self.parent = parent
-        }
 
         func controlTextDidChange(_ note: Notification) {
             guard let tf = note.object as? NSTextField else { return }

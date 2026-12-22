@@ -2,11 +2,10 @@ import AppKit
 import SwiftUI
 
 final class ResourceMonitorWindowController: PanelWindowController {
-    private static var panelSize: NSSize { Constants.resourceWindowSize }
-    override var densityContentSize: NSSize? { Self.panelSize }
+    override var densityContentSize: NSSize? { Constants.resourceWindowSize }
 
     override func createPanel() -> KeyablePanel {
-        let panel = makePanel(size: Self.panelSize)
+        let panel = makePanel()
         panel.autoFocusTextField = false
 
         panel.onKeyEvent = { [weak self] keyCode in
@@ -19,7 +18,7 @@ final class ResourceMonitorWindowController: PanelWindowController {
     }
 
     override func configureBeforeShow(_ panel: KeyablePanel) {
-        centerUnderMouse(panel, size: Self.panelSize)
+        centerUnderMouse(panel)
     }
 
     // 실시간 그래프가 보이는 동안만 촘촘히 샘플링한다. 닫혀 있을 땐 추세 감지용 저빈도로.

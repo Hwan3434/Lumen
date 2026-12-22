@@ -11,18 +11,12 @@ final class TranslatorFeature: BuiltInFeature {
 
     /// 패널 머리에도 같은 단축키를 보여 주므로 한 곳에 둔다.
     static let toggleKeyCode = UInt16(kVK_ANSI_C)
-    static let toggleModifiers = UInt32(NSEvent.ModifierFlags.command.rawValue | NSEvent.ModifierFlags.shift.rawValue)
+    static let toggleModifiers = HotkeyModifiers.commandShift
     static var toggleLabel: String { HotkeyRegistry.describe(keyCode: toggleKeyCode, modifiers: toggleModifiers) }
 
     var hotkeys: [HotkeySpec] {
         [
-            HotkeySpec(
-                keyCode: Self.toggleKeyCode,
-                modifiers: Self.toggleModifiers,
-                action: { [weak self] in
-                    self?.activate()
-                }
-            )
+            HotkeySpec(keyCode: Self.toggleKeyCode, modifiers: Self.toggleModifiers) { [weak self] in self?.activate() }
         ]
     }
 

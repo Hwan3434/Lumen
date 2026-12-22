@@ -9,7 +9,7 @@ final class TranslatorWindowController: PanelWindowController {
     private var enterMonitor: Any?
 
     override func createPanel() -> KeyablePanel {
-        let panel = makePanel(size: Constants.translatorWindowSize)
+        let panel = makePanel()
 
         let vm = TranslatorViewModel()
         self.translatorViewModel = vm
@@ -29,7 +29,7 @@ final class TranslatorWindowController: PanelWindowController {
         // ⌘C: 입력 칸에서 고른 글이 없을 때만 번역 결과를 복사한다. 고른 글이 있으면 평소처럼 그 글을 복사한다.
         panel.onCommandKey = { [weak self, weak panel] event in
             guard let vm = self?.translatorViewModel, !vm.translatedText.isEmpty,
-                  event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
+                  event.pressedModifiers == .command,
                   Int(event.keyCode) == kVK_ANSI_C,
                   let input = panel?.firstResponder as? NSTextView, input.selectedRange().length == 0
             else { return false }
@@ -43,7 +43,7 @@ final class TranslatorWindowController: PanelWindowController {
 
     override func configureBeforeShow(_ panel: KeyablePanel) {
         translatorViewModel?.shownAt = Date()
-        centerUnderMouse(panel, size: Constants.translatorWindowSize)
+        centerUnderMouse(panel)
     }
 
     override func didShow(_ panel: KeyablePanel) {

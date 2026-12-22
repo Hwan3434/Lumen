@@ -7,8 +7,7 @@ final class NoteWindowController: PanelWindowController {
     /// 다른 패널이 떠도 자기는 안 닫는다.
     override var isExclusive: Bool { false }
 
-    private static var panelSize: NSSize { Constants.noteWindowSize }
-    override var densityContentSize: NSSize? { Self.panelSize }
+    override var densityContentSize: NSSize? { Constants.noteWindowSize }
     private var viewModel: NotesViewModel?
 
     /// 노트 패널과 `lumen notes` 명령이 함께 쓰는 뷰 모델. 패널을 처음 열 때나 명령이 처음 올 때 만들고 계속 쓴다.
@@ -21,7 +20,7 @@ final class NoteWindowController: PanelWindowController {
     }
 
     override func createPanel() -> KeyablePanel {
-        let panel = makePanel(size: Self.panelSize, extraStyle: .resizable)
+        let panel = makePanel(extraStyle: .resizable)
         // 사이드바 .draggable과 충돌해서 끔. 창 이동은 머리 줄의 `WindowDragArea`가 맡는다.
         panel.isMovableByWindowBackground = false
         panel.minSize = NSSize(width: 480, height: 320)
@@ -49,25 +48,25 @@ final class NoteWindowController: PanelWindowController {
     /// ⌘⌫      = 현재 노트 삭제 (마지막 1개는 거부)
     private func handleKey(_ event: NSEvent) -> NSEvent? {
         guard let vm = viewModel else { return event }
-        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        let kc = event.keyCode
+        let flags = event.pressedModifiers
+        let kc = Int(event.keyCode)
 
-        if flags == [.command, .shift] && kc == UInt16(kVK_ANSI_E) {
+        if flags == [.command, .shift] && kc == kVK_ANSI_E {
             vm.togglePreview(); return nil
         }
-        if flags == .command && kc == UInt16(kVK_ANSI_W) {
+        if flags == .command && kc == kVK_ANSI_W {
             hide(); return nil
         }
-        if flags == .command && (kc == UInt16(kVK_ANSI_N) || kc == UInt16(kVK_ANSI_T)) {
+        if flags == .command && (kc == kVK_ANSI_N || kc == kVK_ANSI_T) {
             vm.createNewNote(activate: true); return nil
         }
-        if flags == .command && kc == UInt16(kVK_Delete) {
+        if flags == .command && kc == KeyCode.delete {
             vm.requestDeleteCurrent(); return nil
         }
-        if flags == [.command, .shift] && kc == UInt16(kVK_ANSI_RightBracket) {
+        if flags == [.command, .shift] && kc == kVK_ANSI_RightBracket {
             vm.selectNext(); return nil
         }
-        if flags == [.command, .shift] && kc == UInt16(kVK_ANSI_LeftBracket) {
+        if flags == [.command, .shift] && kc == kVK_ANSI_LeftBracket {
             vm.selectPrev(); return nil
         }
 
@@ -81,9 +80,9 @@ final class NoteWindowController: PanelWindowController {
     }
 
     /// kVK_ANSI_1 ~ kVK_ANSI_9 → 0~8 인덱스. 그 외는 nil. 키 코드가 연속이 아니라 목록에서 찾는다.
-    private func digitKeyIndex(_ keyCode: UInt16) -> Int? {
+    private func digitKeyIndex(_ keyCode: Int) -> Int? {
         [kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3, kVK_ANSI_4, kVK_ANSI_5, kVK_ANSI_6, kVK_ANSI_7, kVK_ANSI_8, kVK_ANSI_9]
-            .firstIndex(of: Int(keyCode))
+            .firstIndex(of: keyCode)
     }
 
     /// 패널을 내릴 때 대기 중인 편집을 확정한다 — 디바운스가 끝나기 전에 앱이 죽어도 남도록.
@@ -97,7 +96,7 @@ final class NoteWindowController: PanelWindowController {
     }
 
     override func didCreatePanel(_ panel: KeyablePanel) {
-        centerUnderMouse(panel, size: Self.panelSize)
+        centerUnderMouse(panel)
     }
 
     override func configureBeforeShow(_ panel: KeyablePanel) {

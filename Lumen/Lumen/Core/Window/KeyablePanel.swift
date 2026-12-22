@@ -61,6 +61,13 @@ class KeyablePanel: NSPanel {
     }
 }
 
+extension NSEvent {
+    /// Caps Lock·숫자 패드 같은 장치 플래그를 뺀 modifier. 패널 단축키는 `== .command`처럼 이 값과 정확히 비교한다.
+    var pressedModifiers: NSEvent.ModifierFlags {
+        modifierFlags.intersection(.deviceIndependentFlagsMask)
+    }
+}
+
 extension NSView {
     func findFirstEditableField() -> NSView? {
         for subview in subviews {

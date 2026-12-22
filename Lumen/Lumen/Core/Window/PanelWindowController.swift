@@ -123,10 +123,10 @@ class PanelWindowController: NSObject {
 
     /// 모든 패널이 공유하는 기본 설정으로 KeyablePanel을 만든다. Subclass의 `createPanel()`에서 쓴다.
     /// borderless·fullSizeContentView·nonactivatingPanel에 `extraStyle`을 더하고,
-    /// floating·모든 스페이스·투명 배경·그림자·닫아도 해제 안 함으로 설정한다.
-    func makePanel(size: NSSize, extraStyle: NSWindow.StyleMask = []) -> KeyablePanel {
+    /// floating·모든 스페이스·투명 배경·그림자·닫아도 해제 안 함으로 설정한다. 크기는 `densityContentSize`다.
+    func makePanel(extraStyle: NSWindow.StyleMask = []) -> KeyablePanel {
         let panel = KeyablePanel(
-            contentRect: NSRect(origin: .zero, size: size),
+            contentRect: NSRect(origin: .zero, size: panelSize),
             styleMask: [.borderless, .fullSizeContentView, .nonactivatingPanel, extraStyle],
             backing: .buffered,
             defer: false
@@ -143,7 +143,8 @@ class PanelWindowController: NSObject {
 
     /// 마우스가 있는 화면 한가운데에 패널을 놓는다. 매번 가운데로 되돌릴 패널은 `configureBeforeShow`에서,
     /// 사용자가 옮긴 자리를 기억할 패널(노트, 일정)은 `didCreatePanel`에서 부른다.
-    func centerUnderMouse(_ panel: KeyablePanel, size: NSSize) {
+    func centerUnderMouse(_ panel: KeyablePanel) {
+        let size = panelSize
         let frame = NSScreen.underMouse.visibleFrame
         panel.setFrame(
             NSRect(x: frame.midX - size.width / 2, y: frame.midY - size.height / 2,
@@ -167,6 +168,14 @@ class PanelWindowController: NSObject {
 
     /// 화면 밀도에 따른 패널 크기. nil이면 밀도가 바뀌어도 크기를 건드리지 않는다.
     var densityContentSize: NSSize? { nil }
+
+    /// `makePanel`·`centerUnderMouse`가 쓰는 크기. 이 둘을 쓰는 패널은 `densityContentSize`를 준다.
+    private var panelSize: NSSize {
+        guard let size = densityContentSize else {
+            fatalError("makePanel·centerUnderMouse를 쓰는 subclass는 densityContentSize를 override해야 한다")
+        }
+        return size
+    }
 
     /// 밀도가 바뀌면 이미 만들어진 패널을 새 크기로 맞춘다. 가운데 위치는 유지한다.
     /// 내용(SwiftUI)은 토큰을 읽고 있어 스스로 다시 그려진다.

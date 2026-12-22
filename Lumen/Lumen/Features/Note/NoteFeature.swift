@@ -11,13 +11,7 @@ final class NoteFeature: BuiltInFeature {
 
     var hotkeys: [HotkeySpec] {
         [
-            HotkeySpec(
-                keyCode: UInt16(kVK_ANSI_X),
-                modifiers: UInt32(NSEvent.ModifierFlags.command.rawValue | NSEvent.ModifierFlags.shift.rawValue),
-                action: { [weak self] in
-                    self?.activate()
-                }
-            )
+            HotkeySpec(keyCode: UInt16(kVK_ANSI_X), modifiers: HotkeyModifiers.commandShift) { [weak self] in self?.activate() }
         ]
     }
 

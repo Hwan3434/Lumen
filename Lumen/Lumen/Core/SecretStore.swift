@@ -36,7 +36,7 @@ nonisolated enum SecretStore {
 
     // MARK: - Storage
 
-    static let fileURL = LumenStorage.url(for: "secrets.dat")
+    static let fileURL = LumenStorage.url(for: .secrets)
 
     /// 파일이 없거나 비어 있으면 빈 사전, 있는데 읽거나 풀지 못하면 nil.
     private static func load(from url: URL) -> [String: String]? {

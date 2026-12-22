@@ -11,11 +11,16 @@ enum KeyCode {
     static let forwardDelete = kVK_ForwardDelete
 }
 
+/// 단축키에 자주 쓰는 modifier 조합. `HotkeySpec.modifiers`에 넣는 값이다.
+enum HotkeyModifiers {
+    static let commandShift = UInt32(NSEvent.ModifierFlags.command.rawValue | NSEvent.ModifierFlags.shift.rawValue)
+}
+
 /// 특정 기능에 속하지 않는 앱 전역 단축키. 기능 단축키는 각 기능의 `hotkeys`가 갖는다.
 extension Constants {
     static let searchHotKeyCode: UInt16 = UInt16(kVK_Space)
     static let searchHotKeyModifiers: UInt32 = UInt32(NSEvent.ModifierFlags.command.rawValue)
 
     static let focusHotKeyCode: UInt16 = UInt16(kVK_ANSI_L)
-    static let focusHotKeyModifiers: UInt32 = UInt32(NSEvent.ModifierFlags.command.rawValue | NSEvent.ModifierFlags.shift.rawValue)
+    static let focusHotKeyModifiers: UInt32 = HotkeyModifiers.commandShift
 }

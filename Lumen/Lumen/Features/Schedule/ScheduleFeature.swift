@@ -14,16 +14,8 @@ final class ScheduleFeature: BuiltInFeature {
 
     var hotkeys: [HotkeySpec] {
         [
-            HotkeySpec(
-                keyCode: UInt16(kVK_ANSI_G),
-                modifiers: UInt32(NSEvent.ModifierFlags.command.rawValue | NSEvent.ModifierFlags.shift.rawValue),
-                action: { [weak self] in self?.activate() }
-            ),
-            HotkeySpec(
-                keyCode: UInt16(kVK_ANSI_A),
-                modifiers: UInt32(NSEvent.ModifierFlags.command.rawValue | NSEvent.ModifierFlags.shift.rawValue),
-                action: { [weak self] in self?.statusItem?.togglePopover() }
-            )
+            HotkeySpec(keyCode: UInt16(kVK_ANSI_G), modifiers: HotkeyModifiers.commandShift) { [weak self] in self?.activate() },
+            HotkeySpec(keyCode: UInt16(kVK_ANSI_A), modifiers: HotkeyModifiers.commandShift) { [weak self] in self?.statusItem?.togglePopover() }
         ]
     }
 

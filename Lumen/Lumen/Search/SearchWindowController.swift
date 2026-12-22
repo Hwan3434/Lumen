@@ -22,7 +22,7 @@ final class SearchWindowController: PanelWindowController {
     }
 
     override func createPanel() -> KeyablePanel {
-        let panel = makePanel(size: Constants.searchWindowSize)
+        let panel = makePanel()
         panel.isMovableByWindowBackground = false
 
         let vm = SearchViewModel()
@@ -58,7 +58,7 @@ final class SearchWindowController: PanelWindowController {
     override func configureBeforeShow(_ panel: KeyablePanel) {
         MemoryTrace.record("search:configureBeforeShow:enter")
         viewModel?.reset()
-        centerUnderMouse(panel, size: Constants.searchWindowSize)
+        centerUnderMouse(panel)
     }
 
     override func didShow(_ panel: KeyablePanel) {

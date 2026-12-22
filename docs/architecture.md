@@ -52,7 +52,7 @@ Lumen이 어떻게 짜여 있는지 적는다. 왜 그렇게 정했는지는 [de
 - `willHide()`는 `KeyablePanel.orderOut`에서 불린다. 컨트롤러의 `hide()`를 거치지 않고 닫히는 경로(설정 창이 떠서 내려가는 경우)도 있기 때문이다. 직접 부르지 않는다.
 - 패널은 `.nonactivatingPanel`이다. 키 입력은 `KeyablePanel.onKeyEvent`(키 코드만)와 `onCommandKey`(⌘ 조합)가 첫 응답자보다 먼저 받는다. true를 돌려주면 그 키는 텍스트 칸에 가지 않는다. 창 끌기는 `WindowDragArea`나 `LumenPanelHeader`가 맡는다.
 - 한 번에 하나만 뜬다(`isExclusive`). 노트만 false라서 다른 패널 옆에 같이 뜬다.
-- 크기는 `Helpers/WindowMetrics.swift`의 `Constants.<이름>WindowSize`이고 밀도마다 다르다. 밀도가 바뀌면 `densityContentSize`를 준 패널만 `applyDensityToPanels()`가 다시 맞춘다.
+- 크기는 `Helpers/WindowMetrics.swift`의 `Constants.<이름>WindowSize`이고 밀도마다 다르다. 밀도가 바뀌면 `densityContentSize`를 준 패널만 `applyDensityToPanels()`가 다시 맞춘다. `makePanel`과 `centerUnderMouse`도 이 크기를 쓴다.
 - 위치는 `centerUnderMouse`. 열 때마다 가운데로 오는 패널은 `configureBeforeShow`에서, 사용자가 옮긴 자리를 기억하는 패널(노트, 일정)은 `didCreatePanel`에서 부른다.
 - 패널 뷰의 루트는 `.lumenPanel()`로 끝난다([DESIGN.md](../DESIGN.md)).
 

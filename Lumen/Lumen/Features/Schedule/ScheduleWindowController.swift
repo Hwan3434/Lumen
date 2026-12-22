@@ -17,11 +17,10 @@ enum ScheduleCommand {
 }
 
 final class ScheduleWindowController: PanelWindowController {
-    private static var panelSize: NSSize { Constants.scheduleWindowSize }
-    override var densityContentSize: NSSize? { Self.panelSize }
+    override var densityContentSize: NSSize? { Constants.scheduleWindowSize }
 
     override func createPanel() -> KeyablePanel {
-        let panel = makePanel(size: Self.panelSize, extraStyle: .resizable)
+        let panel = makePanel(extraStyle: .resizable)
         panel.isMovableByWindowBackground = true
         panel.minSize = NSSize(width: 400, height: 400)
         panel.autoFocusTextField = false
@@ -43,8 +42,7 @@ final class ScheduleWindowController: PanelWindowController {
         // ⌘1 / ⌘2 — 월간 / 주간, ⌘T 오늘, ⌘N 새 일정. panel과 SwiftUI view 사이는 NotificationCenter로 격리.
         // 팝오버(새 일정 입력 등)가 떠 있으면 그쪽 텍스트 입력에 양보한다.
         panel.onCommandKey = { [weak panel] event in
-            let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-            guard flags == .command else { return false }
+            guard event.pressedModifiers == .command else { return false }
             if let panel, panel.childWindows?.contains(where: { $0.isVisible }) == true { return false }
             switch Int(event.keyCode) {
             case kVK_ANSI_1:
@@ -68,7 +66,7 @@ final class ScheduleWindowController: PanelWindowController {
     }
 
     override func didCreatePanel(_ panel: KeyablePanel) {
-        centerUnderMouse(panel, size: Self.panelSize)
+        centerUnderMouse(panel)
     }
 
     /// 열 때마다 ⌘T와 같이 오늘로 되돌린다. 지난번에 보던 달이나 주는 기억하지 않는다.

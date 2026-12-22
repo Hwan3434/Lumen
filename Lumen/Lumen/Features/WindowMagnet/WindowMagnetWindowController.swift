@@ -2,8 +2,7 @@ import AppKit
 import SwiftUI
 
 final class WindowMagnetWindowController: PanelWindowController {
-    private static var panelSize: NSSize { Constants.magnetWindowSize }
-    override var densityContentSize: NSSize? { Self.panelSize }
+    override var densityContentSize: NSSize? { Constants.magnetWindowSize }
     private var viewModel: WindowMagnetViewModel?
     private var targetApp: NSRunningApplication?
     private let service: WindowMagnetService
@@ -14,7 +13,7 @@ final class WindowMagnetWindowController: PanelWindowController {
     }
 
     override func createPanel() -> KeyablePanel {
-        let panel = makePanel(size: Self.panelSize)
+        let panel = makePanel()
 
         let vm = WindowMagnetViewModel()
         self.viewModel = vm
@@ -42,7 +41,7 @@ final class WindowMagnetWindowController: PanelWindowController {
         targetApp = NSWorkspace.shared.frontmostApplication
         panel.previousApp = targetApp
 
-        centerUnderMouse(panel, size: Self.panelSize)
+        centerUnderMouse(panel)
     }
 
     private func selectCurrent() {

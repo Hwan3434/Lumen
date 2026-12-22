@@ -2,12 +2,11 @@ import AppKit
 import SwiftUI
 
 final class ClipboardWindowController: PanelWindowController {
-    private static var panelSize: NSSize { Constants.clipboardWindowSize }
-    override var densityContentSize: NSSize? { Self.panelSize }
+    override var densityContentSize: NSSize? { Constants.clipboardWindowSize }
     private var clipboardViewModel: ClipboardViewModel?
 
     override func createPanel() -> KeyablePanel {
-        let panel = makePanel(size: Self.panelSize)
+        let panel = makePanel()
 
         let vm = ClipboardViewModel()
         self.clipboardViewModel = vm
@@ -38,7 +37,7 @@ final class ClipboardWindowController: PanelWindowController {
         // 검색창에 포커스가 있어도 선택한 항목을 지울 수 있는 키. 노트의 ⌘⌫(노트 삭제)와 같은 조합이다.
         panel.onCommandKey = { [weak self] event in
             guard let vm = self?.clipboardViewModel,
-                  event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
+                  event.pressedModifiers == .command,
                   Int(event.keyCode) == KeyCode.delete else { return false }
             vm.deleteSelected()
             return true
@@ -49,7 +48,7 @@ final class ClipboardWindowController: PanelWindowController {
 
     override func configureBeforeShow(_ panel: KeyablePanel) {
         clipboardViewModel?.panelWillShow()
-        centerUnderMouse(panel, size: Self.panelSize)
+        centerUnderMouse(panel)
     }
 
     override func willHide() {

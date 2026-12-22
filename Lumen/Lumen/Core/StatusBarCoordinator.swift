@@ -29,7 +29,7 @@ final class StatusBarCoordinator {
 
     /// 앱 종료 직전 호출. 모든 status item을 제거.
     func teardownAll() {
-        for h in items { h.remove() }
+        for h in items { h.hide() }
         items.removeAll()
     }
 }
@@ -92,10 +92,6 @@ final class StatusBarItemHandle: NSObject {
         guard let item = statusItem else { return }
         NSStatusBar.system.removeStatusItem(item)
         statusItem = nil
-    }
-
-    fileprivate func remove() {
-        hide()
     }
 
     private func applyIcon(to item: NSStatusItem) {

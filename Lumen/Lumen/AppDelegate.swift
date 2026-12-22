@@ -91,12 +91,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         appStatusBar.attachFeatures(FeatureRegistry.shared.enabledFeatures)
         MemoryTrace.record("statusbar_ready")
 
-        // SwiftUI Settings 창이 열리면 우리 floating panel이 가리므로, non-panel
-        // 창이 key가 되는 순간 모든 visible KeyablePanel을 내린다. 두 가지 가드로
-        // 부모 앱이 띄우지 않은 transient/framework window는 무시한다:
-        //   • isVisible — 보이지 않는 helper window(첫 NSApp.activate 시 잠깐 등장)
-        //   • SP/SU prefix — Sparkle 자동 업데이트 알림(SPRoundedWindow 등). 첫
-        //     ⌘Space ~300ms 후에 떠서 검색창을 도로 내려버리는 사례가 있었음.
         // Sparkle 창(SP/SU…)을 풀스크린 다른 앱 위로 띄우기 위한 별도 옵저버 — didBecomeKey는
         // "이미 키가 된 후"라 풀스크린 Space에서는 트리거 자체가 늦거나 안 올 수 있다.
         // didBecomeMain은 창이 NSApp에 합류하는 시점에 더 안정적으로 발생한다.
@@ -107,13 +101,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ) { [weak self] notification in
             guard let self,
                   let window = notification.object as? NSWindow,
-                  !(window is KeyablePanel)
+                  !(window is KeyablePanel),
+                  Self.isSparkleWindow(window),
+                  self.promotedSparkleWindows.insert(ObjectIdentifier(window)).inserted
             else { return }
-            let cls = String(describing: type(of: window))
-            guard cls.hasPrefix("SP") || cls.hasPrefix("SU") else { return }
-            let id = ObjectIdentifier(window)
-            guard !self.promotedSparkleWindows.contains(id) else { return }
-            self.promotedSparkleWindows.insert(id)
             // .floating 보다 한 단계 더 위인 .modalPanel이 풀스크린 다른 앱 위로 더 안정적으로 뜬다.
             // .canJoinAllSpaces + .fullScreenAuxiliary 가 풀스크린 Space에 합류하는 핵심 키.
             window.level = .modalPanel
@@ -122,6 +113,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             window.makeKeyAndOrderFront(nil)
         }
 
+        // SwiftUI Settings 창이 열리면 우리 floating panel이 가리므로, non-panel
+        // 창이 key가 되는 순간 모든 visible KeyablePanel을 내린다. 두 가지 가드로
+        // 부모 앱이 띄우지 않은 transient/framework window는 무시한다:
+        //   • isVisible — 보이지 않는 helper window(첫 NSApp.activate 시 잠깐 등장)
+        //   • SP/SU prefix — Sparkle 자동 업데이트 알림(SPRoundedWindow 등). 첫
+        //     ⌘Space ~300ms 후에 떠서 검색창을 도로 내려버리는 사례가 있었음.
+        //     풀스크린 위로 올리는 처리는 sparkleWindowObserver가 담당.
         keyWindowObserver = NotificationCenter.default.addObserver(
             forName: NSWindow.didBecomeKeyNotification,
             object: nil,
@@ -129,17 +127,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ) { notification in
             guard let window = notification.object as? NSWindow,
                   !(window is KeyablePanel),
-                  window.isVisible
+                  window.isVisible,
+                  !Self.isSparkleWindow(window)
             else { return }
-            let cls = String(describing: type(of: window))
-            // Sparkle 업데이트 알림(SP/SU…)은 패널을 내리지 않는다.
-            // 풀스크린 위로 올리는 처리는 sparkleWindowObserver가 담당.
-            if cls.hasPrefix("SP") || cls.hasPrefix("SU") { return }
             // SwiftUI/AppKit이 패널 안에서 띄우는 보조 윈도우(alert, popover 백업 등)는
             // 우리 패널의 자식이므로 무시 — 닫혀버리면 사용자 입력 흐름이 끊긴다.
             //   • _NSAlertPanel / NSAlertWindow 등 NSAlert 계열
             //   • _NSPopoverWindow (메뉴/툴팁)
             //   • parentWindow가 우리 KeyablePanel인 경우 일반화로 처리
+            let cls = String(describing: type(of: window))
             if cls.contains("Alert") || cls.contains("Popover") { return }
             if window.parent is KeyablePanel { return }
             for case let panel as KeyablePanel in NSApp.windows where panel.isVisible {
@@ -147,6 +143,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 panel.orderOut(nil)
             }
         }
+    }
+
+    /// Sparkle 업데이트 창(SPRoundedWindow 등)은 클래스 이름이 SP나 SU로 시작한다.
+    private static func isSparkleWindow(_ window: NSWindow) -> Bool {
+        let cls = String(describing: type(of: window))
+        return cls.hasPrefix("SP") || cls.hasPrefix("SU")
     }
 
     /// 기능을 모두 등록한 뒤에 연다. 그 전에 온 요청은 명령을 찾지 못한다.

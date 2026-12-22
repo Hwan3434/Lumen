@@ -96,6 +96,21 @@ final class ClaudeCLIServiceTests: XCTestCase {
         guard case .loggedIn = status else { return XCTFail("로그인 상태로 읽어야 한다: \(status)") }
     }
 
+    /// 메뉴 이름 같은 짧은 영어 구절도 원문 그대로가 아니라 한국어로 와야 한다.
+    /// Haiku는 이런 구절을 자주 그대로 돌려줘서 번역 모델을 바꿨다. 같은 일이 다시 나면 여기서 걸린다.
+    func testLiveShortPhrasesAreTranslatedToKorean() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["LUMEN_CLAUDE_LIVE"] == "1",
+                          "TEST_RUNNER_LUMEN_CLAUDE_LIVE=1 일 때만 실제 claude를 부른다")
+        for phrase in ["Agent Behavior", "Permission Mode", "Talk with Claude out loud"] {
+            var pieces: [String] = []
+            for try await delta in TranslatorViewModel.askClaude(phrase, targetLanguage: "한국어") {
+                pieces.append(delta)
+            }
+            let result = pieces.joined()
+            XCTAssertNotNil(result.range(of: "[가-힣]", options: .regularExpression), "\(phrase) -> \(result)")
+        }
+    }
+
     // MARK: - 검색 홈의 계정 줄
 
     @MainActor

@@ -128,8 +128,7 @@ final class TranslatorViewModel {
     private func detectIsKorean(_ text: String) -> Bool {
         let recognizer = NLLanguageRecognizer()
         recognizer.processString(text)
-        let dominant = recognizer.dominantLanguage?.rawValue ?? "ko"
-        return dominant == "ko"
+        return (recognizer.dominantLanguage ?? .korean) == .korean
     }
 
     /// 보낸 글을 시작할 때 받아 두어, 기다리는 동안 입력이 바뀌어도 기록에는 실제로 번역한 원문이 남는다.

@@ -113,8 +113,9 @@ enum CurrencyQuery {
 
         guard let hit = sortedAliases.first(where: { q.contains($0.token) }) else { return nil }
 
-        var numberPart = q.replacingOccurrences(of: hit.token, with: " ")
-        numberPart = numberPart.replacingOccurrences(of: ",", with: "")
+        let numberPart = q
+            .replacingOccurrences(of: hit.token, with: " ")
+            .replacingOccurrences(of: ",", with: "")
 
         guard let amount = parseAmount(numberPart) else { return nil }
 
@@ -127,15 +128,10 @@ enum CurrencyQuery {
         let s = raw.trimmingCharacters(in: .whitespaces)
         guard !s.isEmpty else { return nil }
 
-        if let manRange = s.range(of: "만") {
-            let head = String(s[..<manRange.lowerBound]).trimmingCharacters(in: .whitespaces)
-            guard let n = Double(head) else { return nil }
-            return n * 10_000
-        }
-        if let chunRange = s.range(of: "천") {
-            let head = String(s[..<chunRange.lowerBound]).trimmingCharacters(in: .whitespaces)
-            guard let n = Double(head) else { return nil }
-            return n * 1_000
+        for (unit, multiplier) in [("만", 10_000.0), ("천", 1_000.0)] {
+            guard let unitRange = s.range(of: unit) else { continue }
+            let head = s[..<unitRange.lowerBound].trimmingCharacters(in: .whitespaces)
+            return Double(head).map { $0 * multiplier }
         }
         return Double(s)
     }

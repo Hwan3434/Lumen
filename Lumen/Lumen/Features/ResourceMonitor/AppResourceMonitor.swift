@@ -32,10 +32,9 @@ final class AppResourceMonitor {
 
     private var timer: Timer?
     private var isForeground = false
-    private let cores: Int = ProcessInfo.processInfo.activeProcessorCount
 
     /// 코어 수 (UI에서 CPU% 스케일 표시용)
-    var coreCount: Int { cores }
+    let coreCount = ProcessInfo.processInfo.activeProcessorCount
 
     private init() {}
 

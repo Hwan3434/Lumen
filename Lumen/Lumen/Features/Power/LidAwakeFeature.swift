@@ -94,7 +94,7 @@ final class LidAwakeFeature: ToggleableFeature {
     }
 
     func teardown() {
-        guard isActive || isOwned else { return }
+        guard isOn else { return }
         // 앱 종료 직전이라 비동기로 넘기면 끝나기 전에 프로세스가 사라진다 — 의도적으로 동기 호출.
         // 실패하면 소유 표시를 남겨 두어 다음 실행 때 `restoreIfLeftOn`이 다시 시도한다.
         if (try? SleepPolicyService.setSleepDisabled(false)) != nil {
@@ -149,7 +149,7 @@ final class LidAwakeFeature: ToggleableFeature {
     /// 덮개가 닫힌 채 `disablesleep 0`만 되돌리면 덮개를 다시 여닫기 전까지 잠들지 않을 수 있어 바로 재운다.
     private func turnOff(toast: String?, sleepIfLidClosed: Bool = false) {
         // 크래시 뒤 복구에 실패해 isActive는 false인데 시스템 값이 남은 경우(isOwned)도 끌 수 있어야 한다.
-        guard isActive || isOwned, !isBusy else { return }
+        guard isOn, !isBusy else { return }
         isBusy = true
         let deadline = expiresAt
         stopGuards()

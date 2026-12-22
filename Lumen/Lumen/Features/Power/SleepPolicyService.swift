@@ -82,14 +82,16 @@ nonisolated enum SleepPolicyService {
     // MARK: - 토글 (규칙 필요, 비밀번호 없음)
 
     static func setSleepDisabled(_ disabled: Bool) throws {
-        let out = run(sudoPath, ["-n", pmsetPath, "-a", "disablesleep", disabled ? "1" : "0"])
-        guard let out, out.status == 0 else {
-            throw Failure.commandFailed(out?.stderr.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")
-        }
+        try runPmsetAsRoot(["-a", "disablesleep", disabled ? "1" : "0"])
     }
 
     static func sleepNow() throws {
-        let out = run(sudoPath, ["-n", pmsetPath, "sleepnow"])
+        try runPmsetAsRoot(["sleepnow"])
+    }
+
+    /// sudoers 규칙이 허용한 `pmset` 명령을 `sudo -n`으로 실행한다.
+    private static func runPmsetAsRoot(_ arguments: [String]) throws {
+        let out = run(sudoPath, ["-n", pmsetPath] + arguments)
         guard let out, out.status == 0 else {
             throw Failure.commandFailed(out?.stderr.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")
         }

@@ -36,7 +36,7 @@ enum ClipboardCommands {
 
     /// 머리 줄(`2026-12-07 08:15  텍스트  Safari`) 뒤에 본문이나 경로를 한 줄에 하나씩.
     private static func block(_ item: ClipboardItem) -> String {
-        var head = "\(stamp(item.date))  \(item.kind.label)"
+        var head = "\(DateParsers.ymdHm.string(from: item.date))  \(item.kind.label)"
         if let app = item.sourceApp { head += "  \(app)" }
         let (body, truncated) = content(item)
         var lines = head + "\n" + body
@@ -50,7 +50,7 @@ enum ClipboardCommands {
         let (body, truncated) = content(item)
         var object: [String: JSONValue] = [
             "id": .string(item.id.uuidString),
-            "date": .string(iso(item.date)),
+            "date": .string(DateParsers.iso8601Local.string(from: item.date)),
             "kind": .string(item.kind == .file ? "file" : "text"),
             "truncated": .bool(truncated),
         ]
@@ -71,19 +71,5 @@ enum ClipboardCommands {
         let text = item.text ?? ""
         guard text.count > maxCharacters else { return (text, false) }
         return (String(text.prefix(maxCharacters)), true)
-    }
-
-    /// 일정 명령과 같이 지금 시간대가 붙은 ISO 8601.
-    private static func iso(_ date: Date) -> String {
-        let f = ISO8601DateFormatter()
-        f.timeZone = .current
-        return f.string(from: date)
-    }
-
-    private static func stamp(_ date: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "yyyy-MM-dd HH:mm"
-        return f.string(from: date)
     }
 }

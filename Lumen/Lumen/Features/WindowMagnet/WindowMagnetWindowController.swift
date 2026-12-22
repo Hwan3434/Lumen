@@ -19,10 +19,8 @@ final class WindowMagnetWindowController: PanelWindowController {
         let vm = WindowMagnetViewModel()
         self.viewModel = vm
 
-        let view = WindowMagnetView(viewModel: vm) { [weak self] direction, ratio in
-            guard let self else { return }
-            self.service.snapWindowTo(direction: direction, ratio: ratio, targetApp: self.targetApp)
-            self.hide()
+        let view = WindowMagnetView(viewModel: vm) { [weak self] in
+            self?.selectCurrent()
         }
         panel.contentView = NSHostingView(rootView: view)
 
@@ -48,9 +46,8 @@ final class WindowMagnetWindowController: PanelWindowController {
     }
 
     private func selectCurrent() {
-        guard let vm = viewModel else { return }
-        let opt = vm.selectedOption
-        service.snapWindowTo(direction: opt.direction, ratio: opt.ratio, targetApp: targetApp)
+        guard let option = viewModel?.selectedOption else { return }
+        service.snapWindowTo(direction: option.direction, ratio: option.ratio, targetApp: targetApp)
         hide()
     }
 }

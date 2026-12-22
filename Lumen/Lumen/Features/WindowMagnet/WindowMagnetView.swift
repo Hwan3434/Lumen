@@ -4,7 +4,7 @@ private typealias P = LumenTokens.Palette
 
 struct WindowMagnetView: View {
     @State var viewModel = WindowMagnetViewModel()
-    let onSelect: (WindowMagnetService.Direction, CGFloat) -> Void
+    let onSelect: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -24,7 +24,7 @@ struct WindowMagnetView: View {
                                 .contentShape(Rectangle())
                                 .onTapGesture(count: 2) {
                                     viewModel.selectedIndex = index
-                                    onSelect(viewModel.selectedOption.direction, viewModel.selectedOption.ratio)
+                                    onSelect()
                                 }
                                 .onTapGesture {
                                     viewModel.selectedIndex = index

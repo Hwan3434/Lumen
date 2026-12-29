@@ -28,4 +28,5 @@ xcodebuild -scheme Lumen -configuration Debug -destination 'platform=macOS' -der
 - [docs/decisions.md](docs/decisions.md): 왜 이렇게 되어 있는지, 주인이 아직 정하지 않은 것
 - [docs/pitfalls.md](docs/pitfalls.md): 버그를 냈거나 낼 뻔한 함정
 - [docs/release.md](docs/release.md): 배포 절차(`scripts/release.sh`)
+- [docs/agent-install.md](docs/agent-install.md): AI 에이전트가 새 macOS에 Lumen을 설치하는 절차와 문제 해결
 - [DESIGN.md](DESIGN.md): 디자인 시스템(Still) 규칙과 토큰

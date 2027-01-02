@@ -3,15 +3,16 @@ import Carbon.HIToolbox
 
 @MainActor
 final class HotkeyRegistry {
-    private var hotkeyRefs: [EventHotKeyRef?] = []
+    private var hotkeyRefs: [UInt32: EventHotKeyRef] = [:]
     private var eventHandlerRef: EventHandlerRef?
     private var nextID: UInt32 = 1
 
     /// 등록에 실패한 핫키들 — 다른 앱이 이미 선점한 경우(⌘Space는 Spotlight 기본값이다).
-    /// 앱 시작 때 토스트로 알린다(`AppDelegate`).
-    private(set) var failedRegistrations: [String] = []
+    /// 시작할 때는 모아서 알리고, 설정에서 다시 등록할 때는 바로 알린다.
+    private var failedRegistrations: [String] = []
 
-    func register(keyCode: UInt16, modifiers: UInt32, action: @escaping () -> Void) {
+    @discardableResult
+    func register(keyCode: UInt16, modifiers: UInt32, action: @escaping () -> Void) -> UInt32? {
         let id = nextID
         nextID += 1
         // Carbon 콜백은 box에서 동작을 찾는다. start() 이후에 등록되는 핫키도 바로 동작하게 여기서 넣는다.
@@ -37,16 +38,33 @@ final class HotkeyRegistry {
             &hotKeyRef
         )
 
-        if status == noErr {
-            hotkeyRefs.append(hotKeyRef)
+        if status == noErr, let hotKeyRef {
+            hotkeyRefs[id] = hotKeyRef
+            return id
         } else {
             // 실패해도 예외가 없어 그동안 완전히 조용했다 — 사용자는 "핫키가 안 먹는다"만 겪는다.
             // 가장 흔한 원인은 다른 앱과의 충돌(⌘Space = Spotlight).
             let label = Self.describe(keyCode: keyCode, modifiers: modifiers)
             failedRegistrations.append(label)
+            if eventHandlerRef != nil { reportFailures() }
             HotkeyRegistryBox.shared.bindings.removeValue(forKey: id)
             NSLog("[Lumen] 핫키 등록 실패: %@ (OSStatus=%d) — 다른 앱이 이미 쓰고 있는지 확인하세요.",
                   label, status)
+            return nil
+        }
+    }
+
+    private func reportFailures() {
+        guard !failedRegistrations.isEmpty else { return }
+        let labels = failedRegistrations.joined(separator: ", ")
+        failedRegistrations.removeAll()
+        LumenToast.show(text: "\(labels) 단축키를 등록하지 못했어요. 다른 앱과 겹치는지 확인해 주세요", duration: 5)
+    }
+
+    func unregister(_ id: UInt32) {
+        HotkeyRegistryBox.shared.bindings.removeValue(forKey: id)
+        if let ref = hotkeyRefs.removeValue(forKey: id) {
+            UnregisterEventHotKey(ref)
         }
     }
 
@@ -100,10 +118,10 @@ final class HotkeyRegistry {
                 &hotKeyID
             )
 
-            if let action = box.bindings[hotKeyID.id] {
-                DispatchQueue.main.async {
-                    action()
-                }
+            // 실행 대기 중 해제된 단축키는 무시한다.
+            let id = hotKeyID.id
+            DispatchQueue.main.async {
+                box.bindings[id]?()
             }
 
             return noErr
@@ -120,10 +138,11 @@ final class HotkeyRegistry {
             Unmanaged.passUnretained(box).toOpaque(),
             &eventHandlerRef
         )
+        reportFailures()
     }
 
     func stop() {
-        for case let ref? in hotkeyRefs {
+        for ref in hotkeyRefs.values {
             UnregisterEventHotKey(ref)
         }
         hotkeyRefs.removeAll()

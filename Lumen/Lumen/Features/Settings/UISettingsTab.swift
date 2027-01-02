@@ -2,12 +2,21 @@ import SwiftUI
 
 /// Settings → "UI" 탭. 화면 밀도, 배경 글래스 투명도, 테마를 고른다. 모두 고르는 즉시 반영된다.
 struct UISettingsTab: View {
+    @Binding var searchEnabled: Bool
     @State private var density = LumenDensity.saved
     @State private var glassTransparency = LumenGlass.saved
     @State private var appearance = LumenAppearance.saved
 
     var body: some View {
         SettingsTabContent {
+            SettingsSection(title: "앱 검색") {
+                SwitchRow(on: $searchEnabled, title: "⌘Space로 앱 검색 열기",
+                          description: "끄면 Lumen이 ⌘Space를 사용하지 않아요.")
+                if !searchEnabled {
+                    LumenHint("Spotlight가 꺼져 있다면 시스템 설정의 키보드 단축키에서 Spotlight 검색을 켜세요.")
+                }
+            }
+
             SettingsSection(title: "화면 밀도") {
                 LumenRadioGroup(
                     options: LumenDensity.allCases.map { .init(value: $0, label: $0.label, detail: $0.detail) },

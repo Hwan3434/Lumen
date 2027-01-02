@@ -20,7 +20,7 @@ Lumen이 어떻게 짜여 있는지 적는다. 왜 그렇게 정했는지는 [de
 2. XCTest 아래면 여기서 멈춘다(`isRunningTests`). 아래 작업은 설치된 Lumen의 상태를 건드리기 때문이다.
 3. 제거된 기능이 남긴 파일 정리(`LumenStorage.purgeRetiredFilesIfNeeded`).
 4. 기능 배열을 순서대로 `FeatureRegistry.shared.register`. 등록하면서 각 기능의 `setup()`이 불린다. 배열 순서가 검색 기본 목록과 메뉴바 메뉴의 순서다.
-5. 단축키 등록. 앱 전역 두 개(검색 ⌘Space, 포커스 복귀 ⌘⇧L)는 `Core/Hotkeys/HotkeyDefinitions.swift`, 나머지는 각 기능의 `hotkeys`. 등록에 실패한 조합은 토스트로 한 번 알린다.
+5. 단축키 등록. 앱 전역 두 개(검색 ⌘Space, 포커스 복귀 ⌘⇧L)는 `Core/Hotkeys/HotkeyDefinitions.swift`, 나머지는 각 기능의 `hotkeys`. 설정의 UI 탭에서 앱 검색을 끄면 검색창을 닫고 ⌘Space만 해제한다. `search.panelEnabled`의 기본값은 켬이다. 등록에 실패한 조합은 토스트로 한 번 알린다.
 6. 명령 소켓 듣기(`startCommandServer`). 다른 Lumen이 이미 듣고 있거나 열지 못하면 토스트로 한 번 알리고 다시 시도하지 않는다.
 7. 환율 캐시 갱신, `AppStatusBar` 생성, 각 기능의 `attachStatusBar`.
 8. 창 옵저버 두 개. 패널이 아닌 창(설정 창 등)이 키 창이 되면 떠 있는 패널을 모두 내린다. Sparkle 창(클래스 이름이 `SP`/`SU`로 시작), alert, popover, 패널의 자식 창은 예외다.

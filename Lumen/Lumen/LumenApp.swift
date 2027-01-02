@@ -19,7 +19,10 @@ struct LumenApp: App {
     var body: some Scene {
         // Cmd+, 로 열리는 기본 설정창.
         Settings {
-            SettingsView()
+            SettingsView(searchEnabled: Binding(
+                get: { appDelegate.searchSettings.isEnabled },
+                set: { appDelegate.searchSettings.isEnabled = $0 }
+            ))
         }
     }
 }

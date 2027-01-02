@@ -4,6 +4,16 @@ import Sparkle
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let hotkeys = HotkeyRegistry()
     let searchWindowController = SearchWindowController()
+    lazy var searchSettings = SearchPanelSettings(
+        defaults: .standard,
+        register: { [hotkeys, searchWindowController] in
+            hotkeys.register(keyCode: Constants.searchHotKeyCode, modifiers: Constants.searchHotKeyModifiers) {
+                searchWindowController.toggle()
+            }
+        },
+        unregister: hotkeys.unregister,
+        hide: { [searchWindowController] in searchWindowController.hide(activatePreviousApp: false) }
+    )
     var appStatusBar: AppStatusBar!
     /// 테스트는 실제 앱을 호스트로 띄운다(같은 번들 ID·설정·데이터 폴더). 그때 단축키 등록, 클립보드 기록,
     /// 클램쉘 모드 복구(`restoreIfLeftOn`) 같은 시작 작업이 돌면 설치된 Lumen의 상태를 건드린다.
@@ -44,13 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MemoryTrace.record("feature_registered: \(feature.name)")
         }
 
-        // 메인 검색창 단축키
-        hotkeys.register(
-            keyCode: Constants.searchHotKeyCode,
-            modifiers: Constants.searchHotKeyModifiers
-        ) { [weak self] in
-            self?.searchWindowController.toggle()
-        }
+        searchSettings.start()
 
         // 떠있는 우리 패널로 키보드 포커스 복귀
         hotkeys.register(
@@ -72,11 +76,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         hotkeys.start()
         MemoryTrace.record("hotkeys_registered")
-        // 다른 앱이 먼저 잡은 조합(⌘Space = Spotlight 기본값)은 등록이 실패해도 아무 반응이 없어 알려 준다.
-        if !hotkeys.failedRegistrations.isEmpty {
-            let labels = hotkeys.failedRegistrations.joined(separator: ", ")
-            LumenToast.show(text: "\(labels) 단축키를 등록하지 못했어요. 다른 앱과 겹치는지 확인해 주세요", duration: 5)
-        }
 
         Self.updateCommands.attach(updaterController.updater)
         FeatureRegistry.shared.appCommands = Self.updateCommands.commands

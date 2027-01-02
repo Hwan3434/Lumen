@@ -96,7 +96,7 @@ final class ReadmeScreenshotTests: XCTestCase {
 
     func testSettings() throws {
         // 유리 효과가 켜져 있으면 설정 화면은 배경을 창에 맡겨 투명하다. 창 없이 그리므로 바탕색을 깐다.
-        try render(SettingsView().background(LumenTokens.Palette.surface),
+        try render(SettingsView(searchEnabled: .constant(true)).background(LumenTokens.Palette.surface),
                    size: Constants.settingsWindowSize, named: "Settings.png")
     }
 

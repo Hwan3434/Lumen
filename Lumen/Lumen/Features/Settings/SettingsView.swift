@@ -6,6 +6,8 @@ private typealias P = LumenTokens.Palette
 /// 사이드바는 "일반"(UI, 숨긴 앱, 전원)과 "일정"(대시보드, 플러그인별 탭)으로 나뉜다.
 /// 플러그인 탭은 `SchedulePlugins.all` 중 `hasSettingsTab`인 것만 등록 순서대로 나온다.
 struct SettingsView: View {
+    @Binding var searchEnabled: Bool
+
     enum Tab: Hashable {
         case ui, hiddenApps, power, commandLine
         case dashboard
@@ -115,7 +117,7 @@ struct SettingsView: View {
     @ViewBuilder
     private var tabContent: some View {
         switch selection {
-        case .ui:         UISettingsTab()
+        case .ui:         UISettingsTab(searchEnabled: $searchEnabled)
         case .hiddenApps: HiddenAppsSettingsTab()
         case .power:      PowerSettingsTab()
         case .commandLine: CommandLineSettingsTab()
